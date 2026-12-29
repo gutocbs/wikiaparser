@@ -2,7 +2,7 @@
 
 > Extracts structured JSON from Genshin Impact Fandom database dump into tidy, chunked datasets.
 
-[![.NET](https://img.shields.io/badge/.NET-8.0-512BD4?logo=dotnet\&logoColor=white)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet\&logoColor=white)](https://dotnet.microsoft.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-29ab87.svg)](#license)
 
 [![Release](https://img.shields.io/github/v/release/gutocbs/wikiaparser)](https://github.com/gutocbs/wikiaparser/releases)
@@ -110,7 +110,7 @@ out/
 
 ### Prerequirements
 
-* [.NET 8 SDK](https://dotnet.microsoft.com/en-us/download)
+* [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download)
 
 ### Run (framework-dependent)
 
@@ -126,10 +126,10 @@ dotnet run -c Release --project src/Worker/Worker.csproj -- \
 
 ```bash
 # Windows x64
-dotnet publish src/Worker/Worker.csproj -c Release -f net8.0 -r win-x64 -o out/win-x64
+dotnet publish src/Worker/Worker.csproj -c Release -f net10.0 -r win-x64 -o out/win-x64
 
 # Linux x64
-dotnet publish src/Worker/Worker.csproj -c Release -f net8.0 -r linux-x64 -o out/linux-x64
+dotnet publish src/Worker/Worker.csproj -c Release -f net10.0 -r linux-x64 -o out/linux-x64
 ```
 
 ---

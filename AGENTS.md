@@ -8,7 +8,7 @@ O `README.md` está desatualizado em relação ao código: cita `src/Worker/Work
 
 ## Tech Stack
 
-- C# / .NET 8 (`net8.0`), SDK fixado em `global.json`, com `Nullable` e `ImplicitUsings` habilitados.
+- C# / .NET 10 (`net10.0`), SDK fixado em `global.json`, com `Nullable` e `ImplicitUsings` habilitados.
 - `System.Text.Json`: configuração e serialização da saída.
 - `Newtonsoft.Json` 13.0.3: leitura da ignore list, atributos em DTOs e `OutputSink` (sem uso no fluxo atual).
 - Testes: NUnit 3.14, NUnit3TestAdapter e coverlet.
