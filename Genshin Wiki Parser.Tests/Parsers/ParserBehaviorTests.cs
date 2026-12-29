@@ -119,6 +119,17 @@ public class ParserBehaviorTests
         }));
     }
 
+    [Test]
+    public void Should_IgnoreCommentedEntries_When_ReadingLocationSections()
+    {
+        const string text = "{{Location Infobox\n|type = Tavern\n}}\n==NPCs==\n* [[Diluc]]\n<!--\n* [[Old]]\n-->\n==Descriptions==\n<!--\n{{Description|Old.|Map}}\n-->\n{{Description/Viewpoint|View}}\n{{Description|New.|Map}}";
+
+        LocationDto? location = LocationParser.TryParse(text, "Angel's Share");
+
+        Assert.That(location!.Npcs, Is.EqualTo(new[] { "Diluc" }));
+        Assert.That(location.Descriptions.Select(d => d.Text), Is.EqualTo(new[] { "New." }));
+    }
+
     [TestCase("Character_Infobox")]
     [TestCase("Weapon_Infobox")]
     [TestCase("Artifact_Infobox")]

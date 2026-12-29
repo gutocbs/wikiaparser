@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Genshin.Wiki.Parser.Helpers;
 using Genshin.Wiki.Parser.Models.Location;
+using Genshin.Wiki.Parser.RegexPatterns;
 
 namespace Genshin.Wiki.Parser.Parsers.Location;
 
@@ -61,7 +62,7 @@ public static partial class LocationParser
     // ---- helpers ----
     private static IEnumerable<string> ExtractNpcNames(string text)
     {
-        string? blk = TextHelper.ExtractRawSection(text, "NPCs");
+        string? blk = ExtractVisibleSection(text, "NPCs");
         if (blk is null) yield break;
 
         foreach (string line in blk.Split('\n'))
@@ -75,7 +76,7 @@ public static partial class LocationParser
 
     private static IEnumerable<LocationDescriptionDto> ExtractDescriptionsSection(string text)
     {
-        string? blk = TextHelper.ExtractRawSection(text, "Descriptions");
+        string? blk = ExtractVisibleSection(text, "Descriptions");
         if (blk is null) yield break;
 
         foreach (string body in TextHelper.ExtractTemplates(WikiTemplates.Description, blk))
@@ -89,6 +90,13 @@ public static partial class LocationParser
             if (!string.IsNullOrWhiteSpace(txt))
                 yield return new LocationDescriptionDto { Text = txt, Source = TextHelper.NullIfEmpty(src) };
         }
+    }
+
+    // Seção sem os comentários HTML, que às vezes escondem itens antigos
+    private static string? ExtractVisibleSection(string text, string heading)
+    {
+        string? section = TextHelper.ExtractRawSection(text, heading);
+        return section is null ? null : HtmlPatterns.HtmlComment().Replace(section, "");
     }
 
     // Separa por '|', exceto dentro de [[links]] e {{templates}}
