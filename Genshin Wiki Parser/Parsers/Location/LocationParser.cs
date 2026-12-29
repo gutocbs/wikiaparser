@@ -19,7 +19,7 @@ public static partial class LocationParser
         LocationDto dto = new LocationDto { Title = pageTitle };
 
         // 1) Infobox
-        string infobox = TextHelper.ExtractTemplate(WikiTemplates.LocationInfobox, wikiText);
+        string? infobox = TextHelper.ExtractTemplate(WikiTemplates.LocationInfobox, wikiText);
         if (!string.IsNullOrEmpty(infobox))
         {
             Dictionary<string, string> map = TextHelper.ParseTemplateParams(infobox);
@@ -32,7 +32,7 @@ public static partial class LocationParser
         }
 
         // 2) Summary do Location Intro (com If Self)
-        string intro = TextHelper.ExtractTemplate(WikiTemplates.LocationIntro, wikiText);
+        string? intro = TextHelper.ExtractTemplate(WikiTemplates.LocationIntro, wikiText);
         if (!string.IsNullOrEmpty(intro))
         {
             // resolve {{If Self|<página>|A|B}}

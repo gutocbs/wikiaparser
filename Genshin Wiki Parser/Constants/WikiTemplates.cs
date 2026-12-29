@@ -16,5 +16,4 @@ public static class WikiTemplates
     public const string LocationIntro = "Location Intro";
     public const string OfficialIntroduction = "Official Introduction";
     public const string CharacterStory = "Character Story";
-    public const string OtherLanguages = "Other Languages";
 }

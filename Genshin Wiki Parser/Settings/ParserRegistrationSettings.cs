@@ -19,9 +19,6 @@ public sealed class ParserRegistrationConfig
 {
     public string Key { get; set; } = string.Empty;
     public ObjectTypeEnum ObjectType { get; set; }
-    public bool ShouldShard { get; set; }
-    public ShardMode ShardMode { get; set; } = ShardMode.Count;
-    public int MaxShardCount { get; set; }
 
     public ParserRegistration ToParserRegistration()
     {
@@ -30,6 +27,6 @@ public sealed class ParserRegistrationConfig
             throw new InvalidOperationException("Parser registration key is required.");
         }
 
-        return new ParserRegistration(Key, ObjectType, ShouldShard, ShardMode, MaxShardCount);
+        return new ParserRegistration(Key, ObjectType);
     }
 }

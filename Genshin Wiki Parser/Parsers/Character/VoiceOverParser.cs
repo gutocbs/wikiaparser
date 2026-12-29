@@ -22,7 +22,7 @@ public static partial class VoiceOverParser
         if (string.IsNullOrWhiteSpace(pageTitle)) return null;
         if (!pageTitle.EndsWith(WikiPageMarkers.VoiceOversSuffix, StringComparison.OrdinalIgnoreCase)) return null;
 
-        string character = BaseTitle(pageTitle);
+        string character = TextHelper.GetBaseKey(pageTitle);
 
         VoiceOversDto dto = new VoiceOversDto { Character = character };
 
@@ -175,19 +175,12 @@ public static partial class VoiceOverParser
     private static List<string>? SplitList(string? raw)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
-        List<string?> items = raw
+        List<string> items = raw
             .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => TextHelper.CleanInline(s))
+            .Select(TextHelper.CleanInline)
+            .OfType<string>()
             .Where(s => s.Length > 0)
             .ToList();
         return items.Count > 0 ? items : null;
-    }
-
-    private static string BaseTitle(string full)
-    {
-        string t = full;
-        int colon = t.IndexOf(':'); if (colon >= 0) t = t[(colon + 1)..];
-        int slash = t.IndexOf('/'); if (slash >= 0) t = t[..slash];
-        return t.Trim();
     }
 }

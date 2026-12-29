@@ -2,80 +2,47 @@
   "parsers": [
     {
       "key": "playableCharacters",
-      "objectType": "PlayableCharacter",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 50
+      "objectType": "PlayableCharacter"
     },
     {
       "key": "npcs",
-      "objectType": "NonPlayableCharacter",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 250
+      "objectType": "NonPlayableCharacter"
     },
     {
       "key": "quest",
-      "objectType": "Quest",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 100
+      "objectType": "Quest"
     },
     {
       "key": "weapons",
-      "objectType": "Weapon",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 0
+      "objectType": "Weapon"
     },
     {
       "key": "artifacts",
-      "objectType": "Artifact",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 0
+      "objectType": "Artifact"
     },
     {
       "key": "enemy",
-      "objectType": "Enemy",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 0
+      "objectType": "Enemy"
     },
     {
       "key": "factions",
-      "objectType": "Faction",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 0
+      "objectType": "Faction"
     },
     {
       "key": "books",
-      "objectType": "Book",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 0
+      "objectType": "Book"
     },
     {
       "key": "location",
-      "objectType": "Location",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 0
+      "objectType": "Location"
     },
     {
       "key": "item",
-      "objectType": "Item",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 0
+      "objectType": "Item"
     },
     {
       "key": "furnishing",
-      "objectType": "Furnishing",
-      "shouldShard": true,
-      "shardMode": "Count",
-      "maxShardCount": 0
+      "objectType": "Furnishing"
     }
   ]
 }

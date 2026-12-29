@@ -12,7 +12,4 @@ internal static partial class CharacterPatterns
 
     [GeneratedRegex(@"\b(is|was)\b", RegexOptions.IgnoreCase)]
     public static partial Regex IsOrWas();
-
-    [GeneratedRegex(@"\{\{\s*Change\s+History\s*\|\s*([^}|]+)\s*\}\}", RegexOptions.IgnoreCase)]
-    public static partial Regex ChangeHistoryVersion();
 }

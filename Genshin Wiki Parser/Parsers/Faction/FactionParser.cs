@@ -76,27 +76,6 @@ public static partial class FactionParser
         return dto;
     }
 
-    // ---------- Infobox: image pode vir com <gallery> ou simples ----------
-    private static string? ExtractInfoboxImage(string? field)
-    {
-        if (string.IsNullOrWhiteSpace(field)) return null;
-        // tenta dentro de <gallery>
-        string? content = TextHelper.ExtractGalleryContent(field);
-        if (content is not null)
-        {
-            foreach (string line in content.Split('\n'))
-            {
-                string raw = line.Trim();
-                if (string.IsNullOrWhiteSpace(raw)) continue;
-                string[] parts = raw.Split('|', 2);
-                string? file = TextHelper.CleanInline(parts[0]);
-                if (!string.IsNullOrWhiteSpace(file)) return file;
-            }
-        }
-        // senão, retorna "cru" limpo
-        return TextHelper.CleanInline(field);
-    }
-
     // ---------- Quotes: {{Quote|texto|falante|contexto(opc)}} múltiplos ----------
     private static List<FactionQuoteDto>? ExtractQuotes(string text)
     {
@@ -178,9 +157,9 @@ public static partial class FactionParser
             if (cells.Count < 5) continue; // esperamos 5 colunas (Icon, Name, Title, Star, Responsibility)
 
             (string? name, string? link) = ExtractLink(cells[1]);
-            string title   = TextHelper.CleanCell(cells[2]);
-            string star    = TextHelper.CleanCell(cells[3]); // mantém "Dubhe (Alpha Ursae Majoris)" já limpo
-            string resp    = TextHelper.CleanCell(cells[4]);
+            string? title   = TextHelper.CleanCell(cells[2]);
+            string? star    = TextHelper.CleanCell(cells[3]); // mantém "Dubhe (Alpha Ursae Majoris)" já limpo
+            string? resp    = TextHelper.CleanCell(cells[4]);
 
             members.Add(new FactionMemberDto
             {
@@ -223,7 +202,8 @@ public static partial class FactionParser
             if (!ln.StartsWith("*", StringComparison.Ordinal)) continue;
 
             // exemplo: * [[Yun Hui]]<ref>...</ref><ref group="Note">...</ref> (title unknown)
-            string clean = TextHelper.CleanCell(ln.TrimStart('*').Trim());
+            string? clean = TextHelper.CleanCell(ln.TrimStart('*').Trim());
+            if (clean is null) continue; // marcador sem texto
             // tenta separar " — " / " - " / parênteses
             string? name = clean;
             string? note = null;
@@ -270,7 +250,7 @@ public static partial class FactionParser
                 string? groupName = TextHelper.CleanInline(m.Groups[1].Value);
                 string groupBody = m.Groups[2].Value;
                 List<FactionEmployeeDto> list = ParseEmployeeBullets(groupBody);
-                if (list.Count > 0)
+                if (groupName is not null && list.Count > 0)
                     dict[groupName] = list;
             }
         }
@@ -290,7 +270,8 @@ public static partial class FactionParser
             string line = raw.Trim();
             if (!line.StartsWith("*", StringComparison.Ordinal)) continue;
 
-            string clean = TextHelper.CleanCell(line.TrimStart('*').Trim());
+            string? clean = TextHelper.CleanCell(line.TrimStart('*').Trim());
+            if (clean is null) continue; // marcador sem texto
             // normalmente "Nome — Papel" (— ou -)
             string? name = clean;
             string? role = null;

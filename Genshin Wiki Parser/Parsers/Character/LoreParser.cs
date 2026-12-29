@@ -125,7 +125,8 @@ public static partial class LoreParser
             {
                 mentions = mentionsStr
                     .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Select(s => TextHelper.CleanInline(s))
+                    .Select(TextHelper.CleanInline)
+                    .OfType<string>()
                     .Where(s => s.Length > 0)
                     .ToList();
                 if (mentions.Count == 0) mentions = null;

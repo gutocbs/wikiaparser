@@ -10,9 +10,6 @@ public static partial class NpcParser
     [GeneratedRegex(@"^'''\s*(?<sp>[^:'\n]+?)\s*:\s*'''\s*(?<tx>.*)$")]
     private static partial Regex DialogueSpeakerRegex();
 
-    private static readonly HashSet<string> FamilyKeys = new(StringComparer.OrdinalIgnoreCase)
-        { "father", "sibling", "mother", "spouse", "child", "relative" };
-    
     public static NpcDto? TryParse(string wikitext, string? title)
     {
         if (string.IsNullOrWhiteSpace(wikitext)) return null;
@@ -43,7 +40,7 @@ public static partial class NpcParser
             Affiliations= TextHelper.ToList(TextHelper.Get(fields, CharacterFieldNames.Affiliation)),
             Title       = TextHelper.CleanInline(TextHelper.Get(fields, CommonFieldNames.Title)),
             Deceased    = TextHelper.CleanInline(TextHelper.Get(fields, CharacterFieldNames.Deceased)),
-            Family = ExtractFamily(fields),
+            Family = FamilyExtractor.Extract(fields),
             ShortDescription = TextHelper.ExtractDescriptionTemplate(wikitext),
             Profile     = TextHelper.RemovePlaceholders(TextHelper.ExtractSection(wikitext, "Profile")),
             Appearance  = TextHelper.RemovePlaceholders(TextHelper.ExtractSection(wikitext, "Appearance")),
@@ -59,34 +56,6 @@ public static partial class NpcParser
         return hasCore ? dto : null;
     }
     
-    private static List<DetailDto>? ExtractFamily(Dictionary<string, string> fields)
-    {
-        Dictionary<string, string> familyFields = fields
-            .Where(kvp => FamilyKeys.Any(t => kvp.Key.Contains(t, StringComparison.OrdinalIgnoreCase)) && !kvp.Key.Contains("Ref"))
-            .ToDictionary(kvp => kvp.Key, kvp => kvp.Value, fields.Comparer);
-        
-        List<DetailDto>? familyDto = new List<DetailDto>();
-        if(familyFields.Count > 0)
-        {
-            foreach (KeyValuePair<string, string> family in familyFields)
-            {
-                string familyKey = family.Key;
-                string? familyValue = TextHelper.Get(fields, family.Key);
-                if (!string.IsNullOrWhiteSpace(familyKey) && !string.IsNullOrWhiteSpace(familyValue))
-                {
-                    familyDto.Add(new DetailDto
-                    {
-                        Title = TextHelper.CleanInline(familyKey),
-                        Note = TextHelper.CleanInline(familyValue)
-                    });
-                }
-            }
-        }
-        else
-            return null;
-
-        return familyDto;
-    }
     public static List<DialogueSection> ExtractDialog(string wikiText)
     {
         List<DialogueSection> result = new List<DialogueSection>();

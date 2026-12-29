@@ -33,10 +33,4 @@ internal static partial class HtmlPatterns
     
     [GeneratedRegex(@"<\s*small[^>]*>(.*?)</\s*small\s*>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
     public static partial Regex SmallTag();
-
-    [GeneratedRegex(@"<\/?nowiki>", RegexOptions.IgnoreCase)]
-    public static partial Regex NoWikiTag();
-    
-    [GeneratedRegex(@"<gallery[^>]*>(.*?)</gallery>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
-    public static partial Regex GalleryRegex();
 }

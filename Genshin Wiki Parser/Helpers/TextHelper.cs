@@ -268,12 +268,13 @@ public static partial class TextHelper
         string search = endSection >= 0 ? remainder[..endSection] : remainder;
 
         // quebra em linhas, remove vazias
-        List<string?> lines = search.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries)
+        List<string> lines = search.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries)
             .Select(CleanValue)
+            .OfType<string>()
             .Where(l => !string.IsNullOrWhiteSpace(l))
             .ToList();
 
-        foreach (string? l in lines)
+        foreach (string l in lines)
         {
             string candidate = l.Trim();
 
@@ -341,7 +342,7 @@ public static partial class TextHelper
             {
                 // fecha o campo anterior
                 if (currentKey != null)
-                    dict[currentKey] = CleanFieldValue(currentValue.ToString());
+                    dict[currentKey] = CleanText(currentValue.ToString());
                 
                 int idx = line.IndexOf('=');
                 if (idx > 1)
@@ -367,12 +368,10 @@ public static partial class TextHelper
         }
 
         if (currentKey != null)
-            dict[currentKey] = CleanFieldValue(currentValue.ToString()) ?? string.Empty;
+            dict[currentKey] = CleanText(currentValue.ToString());
 
         return dict;
     }
-
-    public static string? CleanFieldValue(string v) => CleanText(v);
 
     public static string CleanText(string? v)
     {
@@ -450,8 +449,7 @@ public static partial class TextHelper
     public static string? CleanInline(string? line)
     {
         if (string.IsNullOrWhiteSpace(line)) return null;
-        ReplaceText(line);
-        
+
         // versão “inline”: não preserva parágrafos
         string t = CleanText(line);
         t = TextCleanupPatterns.Whitespace().Replace(t, " ").Trim();
@@ -474,15 +472,7 @@ public static partial class TextHelper
         return t.Trim();
     }
 
-    public static string BaseCharacterFromTitle(string title)
-    {
-        string t = title.Trim();
-        int colon = t.IndexOf(':'); if (colon >= 0) t = t[(colon + 1)..];
-        int slash = t.IndexOf('/'); if (slash >= 0) t = t[..slash];
-        return t.Trim();
-    }
-
-    public static string? StripParens(string? s)
+    public static string StripParens(string s)
     {
         string t = s.Trim();
         if (t.StartsWith("(", StringComparison.Ordinal) && t.EndsWith(")", StringComparison.Ordinal) && t.Length > 1)
@@ -547,8 +537,9 @@ public static partial class TextHelper
     {
         if (string.IsNullOrWhiteSpace(v)) return null;
         // divide por vírgulas / quebras / <br> já devem ter sido normalizadas por CleanInline
-        List<string?> list = v.Split(new[] { ',', ';', '/', '|' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => CleanInline(s))
+        List<string> list = v.Split(new[] { ',', ';', '/', '|' }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(CleanInline)
+            .OfType<string>()
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -565,25 +556,12 @@ public static partial class TextHelper
 
     public static Match MatchDescriptionTemplate(string text) => DescriptionPatterns.DescriptionTemplate().Match(text);
 
-    public static string? ExtractGalleryContent(string? text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return null;
-        Match m = HtmlPatterns.GalleryRegex().Match(text);
-        return m.Success ? m.Groups[1].Value : null;
-    }
-
     public static string? ExtractDescriptionSection(string text)
     {
         Match m = DescriptionPatterns.DescriptionSection().Match(text);
         if (!m.Success) return null;
         string body = CleanText(m.Groups[1].Value.Trim());
         return string.IsNullOrWhiteSpace(body) ? null : body;
-    }
-
-    public static string? ExtractChangeHistoryVersion(string text)
-    {
-        Match m = CharacterPatterns.ChangeHistoryVersion().Match(text);
-        return m.Success ? CleanInline(m.Groups[1].Value) : null;
     }
 
     public static MatchCollection MatchQuoteTemplates(string text) => DialoguePatterns.QuoteTemplate().Matches(text);
@@ -600,7 +578,7 @@ public static partial class TextHelper
 
     public static List<string>? ExtractAudioFiles(string? text, out string? withoutAudio)
     {
-        List<string?> files = new List<string?>();
+        List<string> files = new List<string>();
         withoutAudio = text;
 
         if (string.IsNullOrEmpty(text)) return null;
@@ -646,29 +624,7 @@ public static partial class TextHelper
 
     public static string RemoveDialogueIcons(string text) => DialoguePatterns.DialogueIcon().Replace(text, "");
 
-    public static decimal? ToDecimal(string? s)
-        => decimal.TryParse((s ?? "").Trim(), System.Globalization.NumberStyles.Any,
-            System.Globalization.CultureInfo.InvariantCulture, out decimal n) ? n : null;
-
-    public static int? ToInt(string? s)
-        => int.TryParse((s ?? "").Trim(), out int n) ? n : null;
-
-    public static decimal? ToPercent(Dictionary<string,string> f, string key)
-    {
-        if (!f.TryGetValue(key, out string? raw) || string.IsNullOrWhiteSpace(raw)) return null;
-        raw = raw.Trim().TrimEnd('%');
-        return ToDecimal(raw);
-    }
-
-    public static string? ExtractFileFromCell(string cell)
-    {
-        // procura [[File:...]]
-        Match m = TableCellPatterns.FileCell().Match(cell);
-        if (m.Success) return m.Groups[1].Value.Trim();
-        return CleanCell(cell);
-    }
-
-    public static string CleanCell(string s)
+    public static string? CleanCell(string s)
     {
         string t = s;
 
@@ -696,14 +652,12 @@ public static partial class TextHelper
     
     public static int? TryInt(string? s) => int.TryParse((s ?? "").Trim(), out int n) ? n : null;
 
-    public static string NullIfEmpty(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
-
-    public static string StripNowiki(string s) => string.IsNullOrEmpty(s) ? s : HtmlPatterns.NoWikiTag().Replace(s, "");
+    public static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
 
     // Conteúdo do primeiro template com esse nome, sem as chaves e sem o nome
-    public static string ExtractTemplate(string name, string text) => ExtractTemplates(name, text).FirstOrDefault();
+    public static string? ExtractTemplate(string name, string text) => ExtractTemplates(name, text).FirstOrDefault();
 
-    public static Dictionary<string, string> ParseTemplateParams(string body)
+    public static Dictionary<string, string> ParseTemplateParams(string? body)
     {
         Dictionary<string, string> dict = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (string.IsNullOrEmpty(body)) return dict;

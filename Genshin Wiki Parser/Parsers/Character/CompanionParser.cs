@@ -23,7 +23,7 @@ public static partial class CompanionParser
         if (!pageTitle.EndsWith(WikiPageMarkers.CompanionSuffix, StringComparison.OrdinalIgnoreCase))
             return null;
 
-        string character = TextHelper.BaseCharacterFromTitle(pageTitle);
+        string character = TextHelper.GetBaseKey(pageTitle);
 
         CompanionDto dto = new CompanionDto { Character = character };
 
@@ -156,7 +156,7 @@ public static partial class CompanionParser
     private static (List<CompanionDialogueEntryDto> entries, List<string> conditions) ParseDialogueEntries(List<string> dialogueBlocks)
     {
         List<CompanionDialogueEntryDto> entries = new List<CompanionDialogueEntryDto>();
-        List<string?> conditions = new List<string?>();
+        List<string> conditions = new List<string>();
         // Grupos numerados por cenário: escolhas seguidas formam um grupo, e as respostas herdam o grupo da escolha
         int choiceGroupCount = 0;
         string? currentChoiceGroup = null;
@@ -207,14 +207,14 @@ public static partial class CompanionParser
                 body = TextHelper.CleanText(body);
 
                 if (!string.IsNullOrWhiteSpace(body))
-                    entries.Add(new CompanionDialogueEntryDto { Role = "Player", Text = body, ChoiceGroup = currentChoiceGroup });
+                    entries.Add(new CompanionDialogueEntryDto { Role = DialogueRoleNames.Player, Text = body, ChoiceGroup = currentChoiceGroup });
 
                 continue;
             }
 
             // fala do NPC, com um ou mais ':' e áudio embutido
             // padrão: {{A|file.ogg}} '''Nome:''' Texto
-            List<string>? audio = ExtractAudioFiles(body, out string? remainder);
+            List<string>? audio = TextHelper.ExtractAudioFiles(body, out string? remainder);
             string spoken = TextHelper.CleanText(RemoveSpeakerBold(remainder));
 
             if (!string.IsNullOrWhiteSpace(spoken) || (audio?.Count ?? 0) > 0)
@@ -227,15 +227,10 @@ public static partial class CompanionParser
         return (entries, conditions);
     }
 
-    private static List<string>? ExtractAudioFiles(string? text, out string? withoutAudio)
-    {
-        return TextHelper.ExtractAudioFiles(text, out withoutAudio);
-    }
-
     private static string RemoveSpeakerBold(string? text)
     {
         // remove padrões como: '''Faruzan:''' no começo da fala
-        string s = text.Trim();
+        string s = (text ?? "").Trim();
         s = SpeakerBoldPrefixRegex().Replace(s, "");
         return s;
     }

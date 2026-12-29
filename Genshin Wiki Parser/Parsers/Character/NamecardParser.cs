@@ -32,15 +32,13 @@ public static partial class NamecardParser
         (string character, string fullTitle) = SplitNamecardTitle(pageTitle);
 
         // campos simples
-        int? TryInt(string? s) => int.TryParse(s?.Trim(), out int n) ? n : null;
-
         NamecardDto dto = new NamecardDto
         {
             Character   = character,
             Title       = fullTitle.Split(":")
                                    .Skip(1)
                                    .FirstOrDefault()?.Trim() ?? fullTitle, // título sem namespace,
-            Id          = TryInt(TextHelper.Get(fields, CommonFieldNames.Id)),
+            Id          = TextHelper.TryInt(TextHelper.Get(fields, CommonFieldNames.Id)),
             Description = TextHelper.CleanInline(TextHelper.Get(fields, CommonFieldNames.Description)),
             Sources     = ExtractSources(fields),
         };
@@ -71,10 +69,10 @@ public static partial class NamecardParser
     }
     
     // --- Collect source1..sourceN
-    private static List<string>? ExtractSources(Dictionary<string, string?> fields)
+    private static List<string>? ExtractSources(Dictionary<string, string> fields)
     {
-        List<string?> list = new List<string?>();
-        foreach (KeyValuePair<string, string?> kv in fields)
+        List<string> list = new List<string>();
+        foreach (KeyValuePair<string, string> kv in fields)
         {
             if (!kv.Key.StartsWith(CommonFieldNames.SourcePrefix, StringComparison.OrdinalIgnoreCase)) continue;
             string? clean = TextHelper.CleanInline(kv.Value);

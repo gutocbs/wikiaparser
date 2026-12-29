@@ -9,10 +9,10 @@ public sealed class FurnishingDto : BaseDto
         ObjectType = ObjectTypeEnum.Furnishing;
     }
     
-    public string Category { get; set; }      // Large Furnishing, Ornament etc.
-    public string Subcategory { get; set; }   // Bed, Table, Wall Ornament...
+    public string? Category { get; set; }      // Large Furnishing, Ornament etc.
+    public string? Subcategory { get; set; }   // Bed, Table, Wall Ornament...
 
-    public string Description { get; set; }
+    public string? Description { get; set; }
 
     // Fontes de obtenção (infobox: source1, source2, ...)
     public List<string> Sources { get; set; } = new();

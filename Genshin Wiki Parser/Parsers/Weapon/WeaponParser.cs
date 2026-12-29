@@ -23,8 +23,6 @@ public static partial class WeaponParser
 
         Dictionary<string, string> f = TextHelper.ParseTemplateFields(box, WikiTemplates.WeaponInfobox);
 
-        int? ToInt(string? s) => int.TryParse(s?.Trim(), out int n) ? n : null;
-
         string? StripSoftHyphens(string? s)
         {
             if (!string.IsNullOrWhiteSpace(s))
@@ -33,11 +31,12 @@ public static partial class WeaponParser
         }
 
         // --- passive vars: eff_rankN_varM ---
-        Dictionary<string, string[]>? passiveVars = ParsePassiveVars(f);
+        Dictionary<string, string?[]>? passiveVars = ParsePassiveVars(f);
 
         // --- passive attributes: eff_att1..N ---
-        List<string?>? attrs = f.Where(kv => kv.Key.StartsWith(WeaponFieldNames.EffectAttributePrefix, StringComparison.OrdinalIgnoreCase))
+        List<string>? attrs = f.Where(kv => kv.Key.StartsWith(WeaponFieldNames.EffectAttributePrefix, StringComparison.OrdinalIgnoreCase))
                      .Select(kv => TextHelper.CleanInline(kv.Value))
+                     .OfType<string>()
                      .Where(v => !string.IsNullOrWhiteSpace(v))
                      .ToList();
         if (attrs.Count == 0) attrs = null;
@@ -49,11 +48,11 @@ public static partial class WeaponParser
         WeaponDto dto = new WeaponDto
         {
             Title              = StripSoftHyphens(TextHelper.CleanInline(TextHelper.Get(f, CommonFieldNames.Title) ?? "")),
-            Id                 = ToInt(TextHelper.Get(f, CommonFieldNames.Id)),
+            Id                 = TextHelper.TryInt(TextHelper.Get(f, CommonFieldNames.Id)),
             Type               = TextHelper.CleanInline(TextHelper.Get(f, CommonFieldNames.Type)),
             Series             = TextHelper.CleanInline(TextHelper.Get(f, WeaponFieldNames.Series)),
-            Quality            = ToInt(TextHelper.Get(f, CommonFieldNames.Quality)),
-            BaseAtk            = ToInt(TextHelper.Get(f, WeaponFieldNames.BaseAtk)),
+            Quality            = TextHelper.TryInt(TextHelper.Get(f, CommonFieldNames.Quality)),
+            BaseAtk            = TextHelper.TryInt(TextHelper.Get(f, WeaponFieldNames.BaseAtk)),
             SecondaryStatType  = TextHelper.CleanInline(TextHelper.Get(f, WeaponFieldNames.SecondaryStatType)),
             SecondaryStat      = TextHelper.CleanInline(TextHelper.Get(f, WeaponFieldNames.SecondaryStat)),
             Obtain             = TextHelper.CleanInline(TextHelper.Get(f, WeaponFieldNames.Obtain)),
@@ -75,11 +74,11 @@ public static partial class WeaponParser
 
     // ---------- helpers específicos deste parser ----------
 
-    private static Dictionary<string, string[]>? ParsePassiveVars(Dictionary<string, string?> fields)
+    private static Dictionary<string, string?[]>? ParsePassiveVars(Dictionary<string, string> fields)
     {
         // mapeia "var1","var2",... -> array [rank1..rank5]
         Dictionary<string, string?[]> dict = new Dictionary<string, string?[]>(StringComparer.OrdinalIgnoreCase);
-        foreach (KeyValuePair<string, string?> kv in fields)
+        foreach (KeyValuePair<string, string> kv in fields)
         {
             Match m = PassiveVarKeyRegex().Match(kv.Key);
             if (!m.Success) continue;
@@ -114,6 +113,7 @@ public static partial class WeaponParser
         List<string> Pack(string prefix, int max)
             => Enumerable.Range(1, max)
                          .Select(i => TextHelper.CleanInline(TextHelper.Get(f, $"{prefix}{i}")))
+                         .OfType<string>()
                          .Where(s => !string.IsNullOrWhiteSpace(s))
                          .ToList();
 
@@ -139,10 +139,5 @@ public static partial class WeaponParser
     private static string? ExtractLongDescription(string text)
     {
         return TextHelper.ExtractDescriptionSection(text);
-    }
-
-    private static string? ExtractChangeHistoryVersion(string text)
-    {
-        return TextHelper.ExtractChangeHistoryVersion(text);
     }
 }

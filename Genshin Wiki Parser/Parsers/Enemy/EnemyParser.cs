@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Genshin.Wiki.Parser.Helpers;
 using Genshin.Wiki.Parser.Models.Enemy;
 

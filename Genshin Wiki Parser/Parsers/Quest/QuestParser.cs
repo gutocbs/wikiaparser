@@ -17,7 +17,7 @@ public static partial class QuestParser
         QuestDto dto = new QuestDto { Title = pageTitle };
 
         // 1) Infobox
-        string infobox = TextHelper.ExtractTemplate(WikiTemplates.QuestInfobox, wikiText);
+        string? infobox = TextHelper.ExtractTemplate(WikiTemplates.QuestInfobox, wikiText);
         Dictionary<string, string> map  = TextHelper.ParseTemplateParams(infobox);
 
         dto.Id           = TextHelper.TryInt(TextHelper.Get(map, CommonFieldNames.Id));

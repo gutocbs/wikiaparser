@@ -21,7 +21,11 @@ public static class JsonConfigReader
             throw new FileNotFoundException($"Arquivo de configuração não encontrado: {path}", path);
         }
 
-        string json = File.ReadAllText(path);
+        return Parse<T>(File.ReadAllText(path));
+    }
+
+    public static T Parse<T>(string json) where T : new()
+    {
         return JsonSerializer.Deserialize<T>(json, Options) ?? new T();
     }
 

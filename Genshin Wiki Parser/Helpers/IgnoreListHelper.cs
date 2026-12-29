@@ -1,4 +1,4 @@
-using Newtonsoft.Json;
+using Genshin.Wiki.Parser.Settings;
 
 namespace Genshin.Wiki.Parser.Helpers;
 
@@ -6,10 +6,8 @@ public static class IgnoreListHelper
 {
     public sealed class IgnoreConfig
     {
-        [JsonProperty("titles")]
         public List<string> Titles { get; set; } = new();
 
-        [JsonProperty("keywords")]
         public List<string> Keywords { get; set; } = new();
     }
 
@@ -18,9 +16,7 @@ public static class IgnoreListHelper
         if (!File.Exists(path))
             throw new FileNotFoundException($"Arquivo de ignore não encontrado: {path}");
 
-        string json = File.ReadAllText(path);
-        IgnoreConfig config = JsonConvert.DeserializeObject<IgnoreConfig>(json)
-                              ?? new IgnoreConfig();
+        IgnoreConfig config = JsonConfigReader.Parse<IgnoreConfig>(File.ReadAllText(path));
 
         HashSet<string> titleSet = new HashSet<string>(config.Titles, StringComparer.OrdinalIgnoreCase);
         List<string> keywordList = config.Keywords;

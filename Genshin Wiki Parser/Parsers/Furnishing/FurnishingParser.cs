@@ -13,7 +13,7 @@ public static class FurnishingParser
         FurnishingDto dto = new FurnishingDto { Title = pageTitle };
 
         // 1) Infobox
-        string infobox = TextHelper.ExtractTemplate(WikiTemplates.FurnishingInfobox, wikiText);
+        string? infobox = TextHelper.ExtractTemplate(WikiTemplates.FurnishingInfobox, wikiText);
         Dictionary<string, string> map  = TextHelper.ParseTemplateParams(infobox);
 
         dto.Category      = TextHelper.Get(map, FurnishingFieldNames.Category);

@@ -13,7 +13,7 @@ public static class ItemParser
         ItemDto dto = new ItemDto { Title = pageTitle };
 
         // 1) Infobox
-        string infobox = TextHelper.ExtractTemplate(WikiTemplates.ItemInfobox, wikiText);
+        string? infobox = TextHelper.ExtractTemplate(WikiTemplates.ItemInfobox, wikiText);
         Dictionary<string, string> map  = TextHelper.ParseTemplateParams(infobox);
 
         dto.Id          = TextHelper.TryInt(TextHelper.Get(map, CommonFieldNames.Id));
@@ -21,8 +21,6 @@ public static class ItemParser
         dto.Group       = TextHelper.Get(map, CommonFieldNames.Group);
         dto.Quality     = TextHelper.TryInt(TextHelper.Get(map, CommonFieldNames.Quality)) ?? TextHelper.TryInt(TextHelper.Get(map, ItemFieldNames.Rarity)) ?? TextHelper.TryInt(TextHelper.Get(map, ItemFieldNames.Stars));
         dto.Description = TextHelper.CleanText(TextHelper.Get(map, CommonFieldNames.Description));
-        if (dto.Description.Contains(WikiSpecialCases.CharacterAscensionMaterial))
-            dto.Description = dto.Description.Replace("Character Ascension material.\\n", "");
 
         // sources: pega TODAS as chaves que começam com "source"
         foreach (KeyValuePair<string, string> kv in map.Where(kv => kv.Key.StartsWith(CommonFieldNames.SourcePrefix, StringComparison.OrdinalIgnoreCase))

@@ -1,4 +1,5 @@
 using Genshin.Wiki.Parser.Models.Character;
+using Genshin.Wiki.Parser.Models.Faction;
 using Genshin.Wiki.Parser.Models.Location;
 using Genshin.Wiki.Parser.Models.XML;
 using Genshin.Wiki.Parser.Parsers.Artifact;
@@ -128,6 +129,17 @@ public class ParserBehaviorTests
 
         Assert.That(location!.Npcs, Is.EqualTo(new[] { "Diluc" }));
         Assert.That(location.Descriptions.Select(d => d.Text), Is.EqualTo(new[] { "New." }));
+    }
+
+    [Test]
+    public void Should_SkipEmptyBullets_When_ReadingFactionPeople()
+    {
+        const string text = "{{Faction Infobox\n|region = R\n}}\n===Employees===\n* \n* Verr Goldet — Boss\n\n==Members==\n====Former Members====\n*\n* Yun Hui (unknown)";
+
+        FactionDto? faction = FactionParser.TryParse(text, "F");
+
+        Assert.That(faction!.EmployeesByGroup!["Employees"].Select(e => (e.Name, e.Role)), Is.EqualTo(new[] { ("Verr Goldet", "Boss") }));
+        Assert.That(faction.FormerMembers!.Select(e => e.Name), Is.EqualTo(new[] { "Yun Hui" }));
     }
 
     [TestCase("Character_Infobox")]
