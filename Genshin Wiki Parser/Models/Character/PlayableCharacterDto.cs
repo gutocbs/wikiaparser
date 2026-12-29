@@ -20,6 +20,7 @@ public class PlayableCharacterDto : BaseDto
     public bool ShouldSerializeFamily() => Family?.Count > 0;
     public string? Description { get; set; }
     public LoreDto? Lore { get; set; }
+    public string? History { get; set; } // seção History (ou Story) de /Storyline
     public VoiceOversDto? VoiceOvers { get; set; }
     public CompanionDto? Companion { get; set; }
     public NamecardDto? Namecard { get; set; }

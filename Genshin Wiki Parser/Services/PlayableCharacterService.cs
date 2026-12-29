@@ -12,6 +12,7 @@ public class PlayableCharacterService
 {
     private readonly Dictionary<string, PlayableCharacterDto> _charactersByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, LoreDto> _loreByKey = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, StorylineContent> _storylineByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, VoiceOversDto> _voiceOversByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CompanionDto> _companionByKey = new(StringComparer.OrdinalIgnoreCase);
     // Chave: título completo da página, ex.: "Childe: Foul Legacy"
@@ -66,6 +67,12 @@ public class PlayableCharacterService
         if (HasSuffix(page, WikiPageMarkers.LoreSuffix) || HasSuffix(page, WikiPageMarkers.ProfileSuffix))
             return SetPart(_loreByKey, key, LoreParser.TryParse(wikiText, page.title));
 
+        if (HasSuffix(page, WikiPageMarkers.StorylineSuffix))
+        {
+            SetPart(_storylineByKey, key, StorylineParser.TryParse(wikiText, page.title));
+            return true; // tem infobox de NPC, mas trata do mesmo personagem
+        }
+
         if (HasSuffix(page, WikiPageMarkers.VoiceOversSuffix))
             return SetPart(_voiceOversByKey, key, VoiceOverParser.TryParse(wikiText, page.title));
 
@@ -92,10 +99,23 @@ public class PlayableCharacterService
     {
         if (!_charactersByKey.TryGetValue(key, out PlayableCharacterDto? character)) return;
 
-        character.Lore = _loreByKey.GetValueOrDefault(key);
+        StorylineContent? storyline = _storylineByKey.GetValueOrDefault(key);
+        character.Lore = CompleteLore(_loreByKey.GetValueOrDefault(key), storyline, key);
+        character.History = storyline?.History;
         character.VoiceOvers = _voiceOversByKey.GetValueOrDefault(key);
         character.Companion = _companionByKey.GetValueOrDefault(key);
         character.Namecard = FindNamecard(key, character);
+    }
+
+    // Storyline só preenche o que falta: o valor de /Lore ou /Profile sempre prevalece
+    private static LoreDto? CompleteLore(LoreDto? lore, StorylineContent? storyline, string key)
+    {
+        if (storyline?.Personality is null && storyline?.Appearance is null) return lore;
+
+        lore ??= new LoreDto { Character = key };
+        lore.Personality ??= storyline.Personality;
+        lore.Appearance ??= storyline.Appearance;
+        return lore;
     }
 
     private NamecardDto? FindNamecard(string key, PlayableCharacterDto character)

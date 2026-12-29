@@ -138,4 +138,49 @@ public class PlayableCharacterServiceTests
 
         Assert.That(amber.Namecard, Is.Null);
     }
+
+    private const string Storyline = "{{Character Tabs}}\n{{Character Infobox\n|name = Zhongli\n|type = Quest NPC\n}}\n==Profile==\n===Personality===\nCalm.\n===Appearance===\nTall.\n==History==\nOld god.";
+
+    // As seis ordens possíveis entre personagem (0), perfil (1) e Storyline (2)
+    private static readonly int[][] PageOrders = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+
+    [TestCaseSource(nameof(PageOrders))]
+    public void Should_FillOnlyMissingLore_When_StorylineExists(int first, int second, int third)
+    {
+        Page[] pages =
+        [
+            TestPages.Create("Zhongli", Character("Zhongli")),
+            TestPages.Create("Zhongli/Profile", Lore),
+            TestPages.Create("Zhongli/Storyline", Storyline),
+        ];
+
+        foreach (int index in new[] { first, second, third }) TestPages.Set(_service, pages[index]);
+
+        PlayableCharacterDto zhongli = (PlayableCharacterDto)pages[0].About!;
+        Assert.That(zhongli.Lore?.Personality, Is.EqualTo("Cheerful."), "o perfil prevalece");
+        Assert.That(zhongli.Lore?.Appearance, Is.EqualTo("Tall."), "o que falta vem de Storyline");
+        Assert.That(zhongli.History, Is.EqualTo("Old god."));
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Should_CreateLore_When_OnlyStorylineExists(bool characterFirst)
+    {
+        PlayableCharacterDto zhongli = SetBoth(TestPages.Create("Zhongli", Character("Zhongli")),
+            TestPages.Create("Zhongli/Storyline", Storyline), characterFirst);
+
+        Assert.That(zhongli.Lore?.Personality, Is.EqualTo("Calm."));
+        Assert.That(zhongli.Lore?.Appearance, Is.EqualTo("Tall."));
+        Assert.That(zhongli.Lore?.Character, Is.EqualTo("Zhongli"));
+    }
+
+    [TestCase(Storyline)]
+    [TestCase("{{Character Tabs}}\n{{Character Infobox\n|type = Quest NPC\n}}\n==Trivia==\nT")]
+    public void Should_ConsumePage_When_StorylineHasNpcInfobox(string text)
+    {
+        Page page = TestPages.Create("Zhongli/Storyline", text);
+
+        Assert.That(TestPages.Set(_service, page), Is.True);
+        Assert.That(page.About, Is.Null);
+    }
 }

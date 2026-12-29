@@ -4,6 +4,7 @@ public static class WikiPageMarkers
 {
     public const string LoreSuffix = "/Lore";
     public const string ProfileSuffix = "/Profile";
+    public const string StorylineSuffix = "/Storyline";
     public const string VoiceOversSuffix = "/Voice-Overs";
     public const string CompanionSuffix = "/Companion";
     public const string CharacterStoryAnchor = "/Lore#Character Story";
