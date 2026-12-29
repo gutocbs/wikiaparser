@@ -62,6 +62,10 @@ public class InputFileLocatorTests
         => Assert.That(() => InputFileLocator.Locate(Path.Combine(_directory, "missing", "*.xml")), Throws.TypeOf<InputFileException>());
 
     [Test]
+    public void Should_Fail_When_FileWithoutWildcardDoesNotExist()
+        => Assert.That(() => InputFileLocator.Locate(Path.Combine(_directory, "missing.xml")), Throws.TypeOf<InputFileException>().With.Message.Contains("missing.xml"));
+
+    [Test]
     public void Should_KeepPath_When_ThereIsNoWildcard()
     {
         CreateFile("gensinimpact_pages_full.xml");

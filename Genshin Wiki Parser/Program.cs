@@ -13,29 +13,14 @@ class Program
         ParserRegistrationSettings parserRegistrationSettings = JsonConfigReader.Load<ParserRegistrationSettings>("parser-registrations.json");
         ExportSettings exportSettings = JsonConfigReader.Load<ExportSettings>("export-settings.json");
 
-        string inputFile = runtimeSettings.Defaults.InputFile;
-        string outputPath = runtimeSettings.Defaults.OutputPath;
-        int readerQueueBatches = runtimeSettings.Processing.ReaderQueueBatches;
-        int readerBatchSize = runtimeSettings.Processing.ReaderBatchSize;
-
-        for (int i = 0; i < args.Length; i++)
-        {
-            if (args[i] == "--input" && i + 1 < args.Length)
-                inputFile = args[i + 1];
-            if (args[i] == "--out" && i + 1 < args.Length)
-                outputPath = args[i + 1];
-            if (args[i] == "--reader-queue" && i + 1 < args.Length)
-                readerQueueBatches = int.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
-            if (args[i] == "--reader-batch" && i + 1 < args.Length)
-                readerBatchSize = int.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
-        }
-
+        CommandLineOptions options;
         string path;
         try
         {
-            path = InputFileLocator.Locate(ResolveFromBaseDirectory(inputFile));
+            options = CommandLineOptions.Parse(args, runtimeSettings);
+            path = InputFileLocator.Locate(ResolveFromBaseDirectory(options.InputFile));
         }
-        catch (InputFileException error)
+        catch (Exception error) when (error is InvalidOptionException or InputFileException)
         {
             Console.Error.WriteLine("ERROR: " + error.Message);
             Environment.ExitCode = 1;
@@ -47,11 +32,11 @@ class Program
         ExportReport report = MediaWikiFilter.Process(
             path,
             ignoreListPath: ResolveFromBaseDirectory(runtimeSettings.Defaults.IgnoreListPath),
-            outputPath: outputPath,
+            outputPath: options.OutputPath,
             parsers: parserRegistrationSettings.ToParserRegistrations(),
             exportSettings: exportSettings,
-            readerQueueBatches: readerQueueBatches,
-            readerBatchSize: readerBatchSize
+            readerQueueBatches: options.ReaderQueueBatches,
+            readerBatchSize: options.ReaderBatchSize
         );
 
         Console.WriteLine("File parsed successfully!");

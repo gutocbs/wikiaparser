@@ -9,7 +9,8 @@ public static class InputFileLocator
     public static string Locate(string path)
     {
         string pattern = Path.GetFileName(path);
-        if (!pattern.Contains('*')) return path;
+        if (!pattern.Contains('*'))
+            return File.Exists(path) ? path : throw new InputFileException($"input file not found: '{path}'.");
 
         string? directory = Path.GetDirectoryName(path);
         string[] files = Directory.Exists(directory) ? Directory.GetFiles(directory, pattern) : [];
