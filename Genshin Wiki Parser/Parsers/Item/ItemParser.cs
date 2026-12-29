@@ -8,7 +8,7 @@ public static class ItemParser
     public static ItemDto? TryParse(string wikiText, string pageTitle)
     {
         if (string.IsNullOrWhiteSpace(wikiText)) return null;
-        if (!wikiText.Contains($"{WikiSyntax.TemplateOpen}{WikiTemplates.ItemInfobox}", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!TextHelper.ContainsTemplate(wikiText, WikiTemplates.ItemInfobox)) return null;
 
         ItemDto dto = new ItemDto { Title = pageTitle };
 

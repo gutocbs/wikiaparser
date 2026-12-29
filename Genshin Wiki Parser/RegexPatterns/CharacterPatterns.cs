@@ -4,7 +4,7 @@ namespace Genshin.Wiki.Parser.RegexPatterns;
 
 internal static partial class CharacterPatterns
 {
-    [GeneratedRegex(@"^\s*Character\s+Infobox\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*Character[ _]+Infobox\b", RegexOptions.IgnoreCase)]
     public static partial Regex CharacterInfoboxHeader();
 
     [GeneratedRegex(@"\b(is a playable|can be obtained)\b", RegexOptions.IgnoreCase)]

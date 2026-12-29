@@ -10,6 +10,6 @@ internal static partial class TemplatePatterns
     [GeneratedRegex(@"\{\{([^{}|]+)\}\}")]
     public static partial Regex TemplateWithoutPipe();
 
-    [GeneratedRegex(@"\|\s*(?<k>[\w\-]+)\s*=\s*(?<v>.*?)(?=\n\||\n\}\}|\r\n\||\r\n\}\}|$)", RegexOptions.Singleline)]
+    [GeneratedRegex(@"\|\s*(?<k>[\w\-]+)[ \t]*=[ \t]*(?<v>.*?)(?=\r?\n[ \t]*\||\r?\n\}\}|$)", RegexOptions.Singleline)]
     public static partial Regex TemplateParam();
 }

@@ -8,7 +8,7 @@ public static class FurnishingParser
     public static FurnishingDto? TryParse(string wikiText, string pageTitle)
     {
         if (string.IsNullOrWhiteSpace(wikiText)) return null;
-        if (!wikiText.Contains($"{WikiSyntax.TemplateOpen}{WikiTemplates.FurnishingInfobox}", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!TextHelper.ContainsTemplate(wikiText, WikiTemplates.FurnishingInfobox)) return null;
 
         FurnishingDto dto = new FurnishingDto { Title = pageTitle };
 

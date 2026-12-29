@@ -2,8 +2,16 @@ using Genshin.Wiki.Parser.Helpers;
 using Genshin.Wiki.Parser.Models.Character;
 using Genshin.Wiki.Parser.Models.Location;
 using Genshin.Wiki.Parser.Models.XML;
+using Genshin.Wiki.Parser.Parsers.Artifact;
+using Genshin.Wiki.Parser.Parsers.Book;
 using Genshin.Wiki.Parser.Parsers.Character;
+using Genshin.Wiki.Parser.Parsers.Enemy;
+using Genshin.Wiki.Parser.Parsers.Faction;
+using Genshin.Wiki.Parser.Parsers.Furnishing;
+using Genshin.Wiki.Parser.Parsers.Item;
 using Genshin.Wiki.Parser.Parsers.Location;
+using Genshin.Wiki.Parser.Parsers.Quest;
+using Genshin.Wiki.Parser.Parsers.Weapon;
 using Genshin.Wiki.Parser.Services;
 
 namespace Genshin.Wiki.Parser.Tests.Parsers;
@@ -110,5 +118,36 @@ public class ParserBehaviorTests
 
         Assert.That(location!.Npcs, Is.EqualTo(new[] { "Charles", "Diluc" }));
         Assert.That(location.Descriptions.Select(d => d.Text), Is.EqualTo(new[] { "One.", "Two." }));
+    }
+
+    [TestCase("Character_Infobox")]
+    [TestCase("Weapon_Infobox")]
+    [TestCase("Artifact_Infobox")]
+    [TestCase("Enemy_Infobox")]
+    [TestCase("Faction_Infobox")]
+    [TestCase("Book_Collection_Infobox")]
+    [TestCase("Location_Infobox")]
+    [TestCase("Item_Infobox")]
+    [TestCase("Furnishing_Infobox")]
+    [TestCase("Quest_Infobox")]
+    public void Should_ParsePage_When_InfoboxNameUsesUnderscore(string infobox)
+    {
+        string text = "{{" + infobox + "\n|title = X\n|type = NPC\n|set = S\n|piece = P\n|region = R\n|category = C\n|id = 1\n}}";
+
+        object? parsed = infobox switch
+        {
+            "Character_Infobox" => NpcParser.TryParse(text, "X"),
+            "Weapon_Infobox" => WeaponParser.TryParse(text),
+            "Artifact_Infobox" => ArtifactParser.TryParse(text),
+            "Enemy_Infobox" => EnemyParser.TryParse(text, "X"),
+            "Faction_Infobox" => FactionParser.TryParse(text, "X"),
+            "Book_Collection_Infobox" => BookCollectionParser.TryParse(text, "X"),
+            "Location_Infobox" => LocationParser.TryParse(text, "X"),
+            "Item_Infobox" => ItemParser.TryParse(text, "X"),
+            "Furnishing_Infobox" => FurnishingParser.TryParse(text, "X"),
+            _ => QuestParser.TryParse(text, "X"),
+        };
+
+        Assert.That(parsed, Is.Not.Null);
     }
 }

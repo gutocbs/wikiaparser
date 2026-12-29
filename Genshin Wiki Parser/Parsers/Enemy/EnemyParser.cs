@@ -9,7 +9,7 @@ public static class EnemyParser
     public static EnemyDto? TryParse(string? wikitext, string? pageTitle)
     {
         if (string.IsNullOrWhiteSpace(wikitext)) return null;
-        if (!wikitext.Contains($"{WikiSyntax.TemplateOpen}{WikiTemplates.EnemyInfobox}", StringComparison.OrdinalIgnoreCase))
+        if (!TextHelper.ContainsTemplate(wikitext, WikiTemplates.EnemyInfobox))
             return null;
 
         string? box = TextHelper.ExtractTemplateBlock(wikitext, WikiTemplates.EnemyInfobox);

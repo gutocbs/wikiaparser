@@ -15,7 +15,7 @@ public static partial class ArtifactParser
     public static ArtifactPieceDto? TryParse(string? wikitext)
     {
         if (string.IsNullOrWhiteSpace(wikitext)) return null;
-        if (!wikitext.Contains($"{WikiSyntax.TemplateOpen}{WikiTemplates.ArtifactInfobox}", StringComparison.OrdinalIgnoreCase))
+        if (!TextHelper.ContainsTemplate(wikitext, WikiTemplates.ArtifactInfobox))
             return null;
 
         string? box = TextHelper.ExtractTemplateBlock(wikitext, WikiTemplates.ArtifactInfobox);

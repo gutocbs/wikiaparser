@@ -158,13 +158,4 @@ public class TextHelperCharacterizationTests
 
         Assert.That(result, Is.EqualTo("Cataclysm|destruction"));
     }
-
-    [Test]
-    public void Should_StopAtFirstNestedClose_When_ExtractingTemplateNonGreedy()
-    {
-        // Quirk atual: ExtractTemplate não balanceia chaves e corta no primeiro "}}".
-        string? body = TextHelper.ExtractTemplate("Item Infobox", "{{Item Infobox|a = {{X}}|b = 2}}");
-
-        Assert.That(body, Is.EqualTo("|a = {{X"));
-    }
 }

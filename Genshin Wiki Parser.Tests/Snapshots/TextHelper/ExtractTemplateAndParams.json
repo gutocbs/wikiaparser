@@ -1,9 +1,10 @@
 {
-  "Body": "\n|id = 1\n|type = Food\n|description = Uses {{Color|x",
+  "Body": "\n|id = 1\n|type = Food\n|description = Uses {{Color|x}} inside\n|source1 = A\n",
   "Params": {
     "id": "1",
     "type": "Food",
-    "description": "Uses {{Color|x"
+    "description": "Uses {{Color|x}} inside",
+    "source1": "A"
   },
   "Missing": null,
   "Templates": [

@@ -18,7 +18,7 @@ public static partial class BookCollectionParser
     public static BookCollectionDto? TryParse(string? wikitext, string? pageTitle)
     {
         if (string.IsNullOrWhiteSpace(wikitext)) return null;
-        if (!wikitext.Contains($"{WikiSyntax.TemplateOpen}{WikiTemplates.BookCollectionInfobox}", StringComparison.OrdinalIgnoreCase))
+        if (!TextHelper.ContainsTemplate(wikitext, WikiTemplates.BookCollectionInfobox))
             return null;
 
         string? box = TextHelper.ExtractTemplateBlock(wikitext, WikiTemplates.BookCollectionInfobox);

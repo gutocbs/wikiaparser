@@ -50,7 +50,7 @@ public static partial class FactionParser
     public static FactionDto? TryParse(string? wikitext, string? pageTitle)
     {
         if (string.IsNullOrWhiteSpace(wikitext)) return null;
-        if (!wikitext.Contains($"{WikiSyntax.TemplateOpen}{WikiTemplates.FactionInfobox}", StringComparison.OrdinalIgnoreCase))
+        if (!TextHelper.ContainsTemplate(wikitext, WikiTemplates.FactionInfobox))
             return null;
 
         string? box = TextHelper.ExtractTemplateBlock(wikitext, WikiTemplates.FactionInfobox);

@@ -16,7 +16,7 @@ public static partial class LocationParser
     public static LocationDto? TryParse(string wikiText, string pageTitle)
     {
         if (string.IsNullOrWhiteSpace(wikiText)) return null;
-        if (!wikiText.Contains($"{WikiSyntax.TemplateOpen}{WikiTemplates.LocationInfobox}", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!TextHelper.ContainsTemplate(wikiText, WikiTemplates.LocationInfobox)) return null;
 
         LocationDto dto = new LocationDto { Title = pageTitle };
 

@@ -18,7 +18,22 @@ public static partial class TextHelper
         int idx = IndexOfTemplateStart(text, templateName);
         if (idx < 0) return null;
 
-        int i = idx;
+        string block = text[idx..FindTemplateEnd(text, idx, out _)];
+        // Tira a casca "{{" + "}}" externa
+        if (block.StartsWith(WikiSyntax.TemplateOpen, StringComparison.Ordinal) &&
+            block.EndsWith(WikiSyntax.TemplateClose, StringComparison.Ordinal) &&
+            block.Length >= 4)
+        {
+            return block[2..^2].Trim(); // sem as chaves externas
+        }
+        return block.Trim();
+    }
+
+    // Posição logo após o "}}" que fecha o template iniciado em start, ou o fim do texto se ele não for fechado
+    private static int FindTemplateEnd(string text, int start, out bool closed)
+    {
+        closed = false;
+        int i = start;
         int depth = 0;
 
         while (i < text.Length)
@@ -33,23 +48,26 @@ public static partial class TextHelper
             {
                 depth--;
                 i += 2;
-                if (depth == 0) break;
+                if (depth == 0)
+                {
+                    closed = true;
+                    break;
+                }
                 continue;
             }
             i++;
         }
 
-        // o trecho percorrido é exatamente o bloco (antes era copiado char a char num StringBuilder)
-        string block = text.Substring(idx, i - idx);
-        // Tira a casca "{{" + "}}" externa
-        if (block.StartsWith(WikiSyntax.TemplateOpen, StringComparison.Ordinal) &&
-            block.EndsWith(WikiSyntax.TemplateClose, StringComparison.Ordinal) &&
-            block.Length >= 4)
-        {
-            return block[2..^2].Trim(); // sem as chaves externas
-        }
-        return block.Trim();
+        return i;
     }
+
+    /// <summary>
+    /// Indica se o texto usa o template. Como no MediaWiki, espaço e sublinhado no nome são equivalentes.
+    /// Usa busca simples em vez de regex porque roda em todas as páginas.
+    /// </summary>
+    public static bool ContainsTemplate(string text, string templateName)
+        => text.Contains(WikiSyntax.TemplateOpen + templateName, StringComparison.OrdinalIgnoreCase)
+           || text.Contains(WikiSyntax.TemplateOpen + templateName.Replace(' ', '_'), StringComparison.OrdinalIgnoreCase);
 
     public static int IndexOfTemplateStart(string text, string templateName)
     {
@@ -634,12 +652,8 @@ public static partial class TextHelper
 
     public static string StripNowiki(string s) => string.IsNullOrEmpty(s) ? s : HtmlPatterns.NoWikiTag().Replace(s, "");
 
-    public static string ExtractTemplate(string name, string text)
-    {
-        // simples/non-greedy; funciona bem para esses infoboxes
-        Match m = DynamicPatterns.GetTemplateRegex(name).Match(text);
-        return m.Success ? m.Groups["body"].Value : null;
-    }
+    // Conteúdo do primeiro template com esse nome, sem as chaves e sem o nome
+    public static string ExtractTemplate(string name, string text) => ExtractTemplates(name, text).FirstOrDefault();
 
     public static Dictionary<string, string> ParseTemplateParams(string body)
     {
@@ -658,7 +672,15 @@ public static partial class TextHelper
     
     public static IEnumerable<string> ExtractTemplates(string name, string text)
     {
-        foreach (Match m in DynamicPatterns.GetTemplateRegex(name).Matches(text))
-            yield return m.Groups["body"].Value;
+        Regex startRegex = DynamicPatterns.GetTemplateStartRegex(name);
+        Match m = startRegex.Match(text);
+        while (m.Success)
+        {
+            int end = FindTemplateEnd(text, m.Index, out bool closed);
+            int bodyEnd = closed ? end - WikiSyntax.TemplateClose.Length : end;
+            yield return text[(m.Index + m.Length)..bodyEnd];
+
+            m = startRegex.Match(text, end);
+        }
     }
 }

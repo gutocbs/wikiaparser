@@ -16,7 +16,7 @@ public static partial class NpcParser
     public static NpcDto? TryParse(string wikitext, string? title)
     {
         if (string.IsNullOrWhiteSpace(wikitext)) return null;
-        if (!wikitext.Contains($"{WikiSyntax.TemplateOpen}{WikiTemplates.CharacterInfobox}", StringComparison.OrdinalIgnoreCase))
+        if (!TextHelper.ContainsTemplate(wikitext, WikiTemplates.CharacterInfobox))
             return null;
 
         string? box = TextHelper.ExtractTemplateBlock(wikitext, WikiTemplates.CharacterInfobox);

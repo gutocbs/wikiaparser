@@ -12,7 +12,7 @@ public static partial class QuestParser
     public static QuestDto? TryParse(string wikiText, string pageTitle)
     {
         if (string.IsNullOrWhiteSpace(wikiText)) return null;
-        if (!wikiText.Contains($"{WikiSyntax.TemplateOpen}{WikiTemplates.QuestInfobox}", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!TextHelper.ContainsTemplate(wikiText, WikiTemplates.QuestInfobox)) return null;
 
         QuestDto dto = new QuestDto { Title = pageTitle };
 
