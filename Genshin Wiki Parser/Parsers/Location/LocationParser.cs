@@ -6,9 +6,6 @@ namespace Genshin.Wiki.Parser.Parsers.Location;
 
 public static partial class LocationParser
 {
-    [GeneratedRegex(@"\{\{\s*Description\s*\|\s*(?<txt>[^|}]+?)(?:\|\s*(?<src>[^|}]+))?\s*\}\}", RegexOptions.IgnoreCase)]
-    private static partial Regex LocationDescriptionTemplateRegex();
-
     [GeneratedRegex(@"\{\{\s*If\s*Self\s*\|\s*([^|\}]+)\|\s*([^|\}]+)\|\s*([^|\}]+)\s*\}\}", RegexOptions.IgnoreCase)]
     private static partial Regex IfSelfTemplateRegex();
 
@@ -81,13 +78,46 @@ public static partial class LocationParser
         string? blk = TextHelper.ExtractRawSection(text, "Descriptions");
         if (blk is null) yield break;
 
-        foreach (Match d in LocationDescriptionTemplateRegex().Matches(blk))
+        foreach (string body in TextHelper.ExtractTemplates(WikiTemplates.Description, blk))
         {
-            string txt = TextHelper.CleanText(d.Groups["txt"].Value);
-            string src = TextHelper.CleanText(d.Groups["src"].Value);
+            // body = "|texto|fonte"; o trecho antes do primeiro '|' é vazio
+            List<string> args = SplitArguments(body);
+            if (args.Count < 2 || !string.IsNullOrWhiteSpace(args[0])) continue;
+
+            string txt = TextHelper.CleanText(args[1]);
+            string src = TextHelper.CleanText(args.ElementAtOrDefault(2));
             if (!string.IsNullOrWhiteSpace(txt))
                 yield return new LocationDescriptionDto { Text = txt, Source = TextHelper.NullIfEmpty(src) };
         }
+    }
+
+    // Separa por '|', exceto dentro de [[links]] e {{templates}}
+    private static List<string> SplitArguments(string body)
+    {
+        List<string> args = new List<string>();
+        int depth = 0;
+        int start = 0;
+        for (int i = 0; i < body.Length; i++)
+        {
+            ReadOnlySpan<char> rest = body.AsSpan(i);
+            if (rest.StartsWith("[[") || rest.StartsWith("{{"))
+            {
+                depth++;
+                i++;
+            }
+            else if (rest.StartsWith("]]") || rest.StartsWith("}}"))
+            {
+                depth--;
+                i++;
+            }
+            else if (body[i] == '|' && depth <= 0)
+            {
+                args.Add(body[start..i]);
+                start = i + 1;
+            }
+        }
+        args.Add(body[start..]);
+        return args;
     }
 
     private static string ResolveIfSelf(string raw, string pageTitle)

@@ -66,4 +66,16 @@ public class CompanionParserTests
 
         Assert.That(scenario.Entries!.Select(e => e.Text), Is.EqualTo(new[] { "One.", "Two." }));
     }
+
+    [Test]
+    public void Should_NotShareContextOrGroup_When_BlocksAreSeparate()
+    {
+        const string text = "==Idle Quotes==\n{{Dialogue Start}}\n;(Nearby)\n:{{DIcon|Idle}} Hey!\n{{Dialogue End}}\n{{Dialogue Start}}\n:{{DIcon|Idle}} Hm.\n{{Dialogue End}}\n"
+                            + "==Dialogue==\n{{Dialogue Start}}\n:{{DIcon}} Bye.\n{{Dialogue End}}\n{{Dialogue Start}}\n:'''Amber:''' Hi.\n:{{DIcon}} Chat?\n{{Dialogue End}}";
+
+        CompanionDto companion = CompanionParser.TryParse(text, "Amber/Companion")!;
+
+        Assert.That(companion.IdleQuotes!.Select(q => q.Context), Is.EqualTo(new[] { "Nearby", null }));
+        Assert.That(companion.Dialogues!.Single().Entries!.Select(e => e.ChoiceGroup), Is.EqualTo(new[] { "1", null, "2" }));
+    }
 }

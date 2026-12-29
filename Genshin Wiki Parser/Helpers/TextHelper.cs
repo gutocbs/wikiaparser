@@ -578,10 +578,9 @@ public static partial class TextHelper
     public static MatchCollection MatchDialogueBlocks(string text) => DialoguePatterns.DialogueBlock().Matches(text);
 
     // Conteúdo de todos os blocos {{Dialogue Start}} ... {{Dialogue End}} da seção, na ordem
-    public static string? ExtractDialogueBlockContent(string section)
+    public static List<string> ExtractDialogueBlocks(string section)
     {
-        MatchCollection blocks = MatchDialogueBlocks(section);
-        return blocks.Count > 0 ? string.Join('\n', blocks.Select(b => b.Groups["body"].Value.Trim())) : null;
+        return MatchDialogueBlocks(section).Select(b => b.Groups["body"].Value.Trim()).ToList();
     }
 
     public static string RemoveAudioTemplates(string text) => DialoguePatterns.AudioTemplate().Replace(text, "");

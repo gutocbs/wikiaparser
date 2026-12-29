@@ -74,6 +74,19 @@ public class PlayableCharacterServiceTests
         Assert.That(amber.Lore?.Character, Is.EqualTo("Amber"));
     }
 
+    [TestCase("Amber/Lore", "Amber/Profile")]
+    [TestCase("Amber/Profile", "Amber/Lore")]
+    public void Should_PreferProfile_When_LorePageAlsoHasContent(string first, string second)
+    {
+        Page amber = TestPages.Create("Amber", Character("Amber"));
+        TestPages.Set(_service, amber);
+
+        foreach (string title in new[] { first, second })
+            TestPages.Set(_service, TestPages.Create(title, "{{Character Tabs}}\n==Personality==\nFrom " + title + "."));
+
+        Assert.That(((PlayableCharacterDto)amber.About!).Lore?.Personality, Is.EqualTo("From Amber/Profile."));
+    }
+
     [Test]
     public void Should_KeepLore_When_RedirectComesLater()
     {

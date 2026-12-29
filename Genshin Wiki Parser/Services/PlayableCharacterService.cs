@@ -13,6 +13,7 @@ public class PlayableCharacterService
 {
     private readonly Dictionary<string, PlayableCharacterDto> _charactersByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, LoreDto> _loreByKey = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, LoreDto> _profileByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, StorylineContent> _storylineByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, VoiceOversDto> _voiceOversByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CompanionDto> _companionByKey = new(StringComparer.OrdinalIgnoreCase);
@@ -28,7 +29,7 @@ public class PlayableCharacterService
 
         return
         [
-            new CharacterPartCount("Lore", CountCharacters(c => c.Lore), CountWithoutCharacter(_loreByKey.Keys)),
+            new CharacterPartCount("Lore", CountCharacters(c => c.Lore), CountWithoutCharacter(_loreByKey.Keys.Union(_profileByKey.Keys, StringComparer.OrdinalIgnoreCase))),
             new CharacterPartCount("History", CountCharacters(c => c.History),
                 CountWithoutCharacter(_storylineByKey.Where(s => s.Value.History is not null).Select(s => s.Key))),
             new CharacterPartCount("VoiceOvers", CountCharacters(c => c.VoiceOvers), CountWithoutCharacter(_voiceOversByKey.Keys)),
@@ -89,8 +90,11 @@ public class PlayableCharacterService
 
     private bool SetSubpage(Page page, string wikiText, string key)
     {
-        if (HasSuffix(page, WikiPageMarkers.LoreSuffix) || HasSuffix(page, WikiPageMarkers.ProfileSuffix))
+        if (HasSuffix(page, WikiPageMarkers.LoreSuffix))
             return SetPart(_loreByKey, key, LoreParser.TryParse(wikiText, page.title));
+
+        if (HasSuffix(page, WikiPageMarkers.ProfileSuffix))
+            return SetPart(_profileByKey, key, LoreParser.TryParse(wikiText, page.title));
 
         if (HasSuffix(page, WikiPageMarkers.StorylineSuffix))
         {
@@ -128,7 +132,9 @@ public class PlayableCharacterService
         if (!_charactersByKey.TryGetValue(key, out PlayableCharacterDto? character)) return;
 
         StorylineContent? storyline = _storylineByKey.GetValueOrDefault(key);
-        character.Lore = CompleteLore(_loreByKey.GetValueOrDefault(key), storyline, key);
+        // /Profile é o formato atual da wiki e prevalece sobre /Lore em qualquer ordem
+        LoreDto? lore = _profileByKey.GetValueOrDefault(key) ?? _loreByKey.GetValueOrDefault(key);
+        character.Lore = CompleteLore(lore, storyline, key);
         character.History = storyline?.History;
         character.VoiceOvers = _voiceOversByKey.GetValueOrDefault(key);
         character.Companion = _companionByKey.GetValueOrDefault(key);

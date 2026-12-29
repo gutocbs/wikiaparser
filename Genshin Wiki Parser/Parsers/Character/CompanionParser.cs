@@ -54,11 +54,16 @@ public static partial class CompanionParser
         string? section = TextHelper.ExtractRawSection(text, "Idle Quotes");
         if (section == null) return null;
 
-        string? block = ExtractDialogueBlock(section);
-        if (block == null) return null;
-
         List<CompanionQuoteDto> quotes = new List<CompanionQuoteDto>();
-        string? currentContext = null;
+        foreach (string block in TextHelper.ExtractDialogueBlocks(section))
+            AddIdleQuotes(block, quotes);
+
+        return quotes.Count > 0 ? quotes : null;
+    }
+
+    private static void AddIdleQuotes(string block, List<CompanionQuoteDto> quotes)
+    {
+        string? currentContext = null; // vale só dentro do bloco
 
         using StringReader sr = new StringReader(block);
         string? line;
@@ -88,8 +93,6 @@ public static partial class CompanionParser
                     quotes.Add(new CompanionQuoteDto { Text = t, Context = currentContext });
             }
         }
-
-        return quotes.Count > 0 ? quotes : null;
     }
 
     // ---------- Dialogue (principal ou cenários especiais) ----------
@@ -99,10 +102,7 @@ public static partial class CompanionParser
         if (section == null) return null;
 
         // dentro da seção, pega entre {{Dialogue Start}} e {{Dialogue End}}
-        string? block = ExtractDialogueBlock(section);
-        if (block == null) return null;
-
-        (List<CompanionDialogueEntryDto> entries, List<string> conditions) = ParseDialogueEntries(block);
+        (List<CompanionDialogueEntryDto> entries, List<string> conditions) = ParseDialogueEntries(TextHelper.ExtractDialogueBlocks(section));
 
         if (entries.Count == 0 && conditions.Count == 0) return null;
 
@@ -126,13 +126,9 @@ public static partial class CompanionParser
         if (matches.Count == 0)
         {
             // às vezes não há subtítulos; tenta parsear bloco diretamente
-            string? single = ExtractDialogueBlock(special);
-            if (single != null)
-            {
-                (List<CompanionDialogueEntryDto> entries, List<string> conditions) = ParseDialogueEntries(single);
-                if (entries.Count > 0 || conditions.Count > 0)
-                    result.Add(new CompanionDialogueScenarioDto { ScenarioTitle = null, Conditions = conditions.Count > 0 ? conditions : null, Entries = entries });
-            }
+            (List<CompanionDialogueEntryDto> entries, List<string> conditions) = ParseDialogueEntries(TextHelper.ExtractDialogueBlocks(special));
+            if (entries.Count > 0 || conditions.Count > 0)
+                result.Add(new CompanionDialogueScenarioDto { ScenarioTitle = null, Conditions = conditions.Count > 0 ? conditions : null, Entries = entries });
             return result.Count > 0 ? result : null;
         }
 
@@ -143,10 +139,7 @@ public static partial class CompanionParser
             int end = (i + 1 < matches.Count) ? matches[i + 1].Index : special.Length;
             string chunk = special.Substring(start, end - start);
 
-            string? block = ExtractDialogueBlock(chunk);
-            if (block == null) continue;
-
-            (List<CompanionDialogueEntryDto> entries, List<string> conditions) = ParseDialogueEntries(block);
+            (List<CompanionDialogueEntryDto> entries, List<string> conditions) = ParseDialogueEntries(TextHelper.ExtractDialogueBlocks(chunk));
             if (entries.Count == 0 && conditions.Count == 0) continue;
 
             result.Add(new CompanionDialogueScenarioDto
@@ -160,7 +153,7 @@ public static partial class CompanionParser
         return result.Count > 0 ? result : null;
     }
 
-    private static (List<CompanionDialogueEntryDto> entries, List<string> conditions) ParseDialogueEntries(string dialogueBlock)
+    private static (List<CompanionDialogueEntryDto> entries, List<string> conditions) ParseDialogueEntries(List<string> dialogueBlocks)
     {
         List<CompanionDialogueEntryDto> entries = new List<CompanionDialogueEntryDto>();
         List<string?> conditions = new List<string?>();
@@ -175,7 +168,7 @@ public static partial class CompanionParser
             previousWasChoice = false;
         }
 
-        using StringReader sr = new StringReader(dialogueBlock);
+        using StringReader sr = new StringReader(string.Join($"\n{WikiSyntax.Divider}\n", dialogueBlocks)); // o divisor encerra o grupo entre blocos
         string? line;
         while ((line = sr.ReadLine()) != null)
         {
@@ -245,10 +238,5 @@ public static partial class CompanionParser
         string s = text.Trim();
         s = SpeakerBoldPrefixRegex().Replace(s, "");
         return s;
-    }
-
-    private static string? ExtractDialogueBlock(string section)
-    {
-        return TextHelper.ExtractDialogueBlockContent(section);
     }
 }

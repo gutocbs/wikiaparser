@@ -106,6 +106,19 @@ public class ParserBehaviorTests
         Assert.That(location.Descriptions.Select(d => d.Text), Is.EqualTo(new[] { "One.", "Two." }));
     }
 
+    [Test]
+    public void Should_KeepWholeDescription_When_ItHasLinksAndTemplates()
+    {
+        const string text = "{{Location Infobox\n|type = Tavern\n}}\n==Descriptions==\n{{Description|See [[A|B]] and {{Color|Geo}} now.|[[Map|World Map]]}}\n{{Description|No source.}}\n{{Description|Three.|Map|extra}}";
+
+        LocationDto? location = LocationParser.TryParse(text, "Angel's Share");
+
+        Assert.That(location!.Descriptions.Select(d => (d.Text, d.Source)), Is.EqualTo(new (string, string?)[]
+        {
+            ("See B and Geo now.", "World Map"), ("No source.", null), ("Three.", "Map"),
+        }));
+    }
+
     [TestCase("Character_Infobox")]
     [TestCase("Weapon_Infobox")]
     [TestCase("Artifact_Infobox")]
