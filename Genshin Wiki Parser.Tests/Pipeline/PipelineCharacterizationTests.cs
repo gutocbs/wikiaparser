@@ -1,3 +1,7 @@
+using System.Text.Json;
+using Genshin.Wiki.Parser.Helpers;
+using Genshin.Wiki.Parser.Models.Parse;
+using Genshin.Wiki.Parser.Services;
 using Genshin.Wiki.Parser.Settings;
 using Genshin.Wiki.Parser.Tests.Support;
 
@@ -25,12 +29,12 @@ public class PipelineCharacterizationTests
     }
 
     // Único ponto que conhece a assinatura de entrada do pipeline. Usa os mesmos arquivos de configuração do programa.
-    private static void RunPipeline(string dumpPath, string outputPath, int readerQueueBatches = 0, int readerBatchSize = 64)
+    private static ExportReport RunPipeline(string dumpPath, string outputPath, int readerQueueBatches = 0, int readerBatchSize = 64)
     {
         ParserRegistrationSettings registrations = JsonConfigReader.Load<ParserRegistrationSettings>(ConfigPath("parser-registrations.json"));
         ExportSettings exportSettings = JsonConfigReader.Load<ExportSettings>(ConfigPath("export-settings.json"));
 
-        MediaWikiFilter.Process(dumpPath, AppPath("IgnoreList.json"), outputPath,
+        return MediaWikiFilter.Process(dumpPath, AppPath("IgnoreList.json"), outputPath,
             registrations.ToParserRegistrations(), exportSettings, readerQueueBatches, readerBatchSize);
     }
 
@@ -63,6 +67,36 @@ public class PipelineCharacterizationTests
         Snapshot.MatchText(string.Join('\n', files), "Pipeline/_files.txt");
         foreach (string file in files)
             Snapshot.MatchText(File.ReadAllText(Path.Combine(_outDir, file)), $"Pipeline/{file}");
+    }
+
+    [TestCase(0)]
+    [TestCase(8)]
+    public void Should_ReportCounts_When_ProcessingMiniDump(int readerQueueBatches)
+    {
+        ExportReport report = RunPipeline(TestPaths.Fixture("mini-dump.xml"), _outDir, readerQueueBatches);
+
+        foreach (TypeCount type in report.Types)
+        {
+            int written = Directory.GetFiles(_outDir, type.Key + "_*.txt")
+                .Sum(file => JsonDocument.Parse(File.ReadAllText(file)).RootElement.GetArrayLength());
+            Assert.That(type.Count, Is.EqualTo(written), type.Key);
+        }
+
+        (HashSet<string> titles, List<string> keywords) = IgnoreListHelper.Load(AppPath("IgnoreList.json"));
+        int pagesRead = MediaWikiPageReader
+            .ReadPages(TestPaths.Fixture("mini-dump.xml"), title => IgnoreListHelper.ShouldIgnore(title, titles, keywords)).Count();
+        Assert.That(report.PagesRead, Is.EqualTo(pagesRead));
+        Assert.That(report.PagesExported, Is.EqualTo(report.Types.Sum(t => t.Count)));
+        Assert.That(report.Types.Select(t => t.Key).Take(3), Is.EqualTo(new[] { "playableCharacters", "npcs", "quest" }), "ordem da configuração");
+        Assert.That(report.Characters, Is.EqualTo(3));
+        Assert.That(report.Parts, Is.EqualTo(new[]
+        {
+            new CharacterPartCount("Lore", 3, 1),
+            new CharacterPartCount("History", 0, 0),
+            new CharacterPartCount("VoiceOvers", 1, 0),
+            new CharacterPartCount("Companion", 1, 0),
+            new CharacterPartCount("Namecard", 2, 1),
+        }));
     }
 
     [Test]

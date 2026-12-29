@@ -1,4 +1,5 @@
 using Genshin.Wiki.Parser.Models.Character;
+using Genshin.Wiki.Parser.Models.Parse;
 using Genshin.Wiki.Parser.Models.XML;
 using Genshin.Wiki.Parser.Parsers.Character;
 
@@ -17,6 +18,30 @@ public class PlayableCharacterService
     private readonly Dictionary<string, CompanionDto> _companionByKey = new(StringComparer.OrdinalIgnoreCase);
     // Chave: título completo da página, ex.: "Childe: Foul Legacy"
     private readonly Dictionary<string, NamecardDto> _namecardsByTitle = new(StringComparer.OrdinalIgnoreCase);
+
+    public int CharacterCount => _charactersByKey.Count;
+
+    /// <summary>Conta, para cada parte, os personagens que a têm e as que ficaram sem personagem.</summary>
+    public IReadOnlyList<CharacterPartCount> CountParts()
+    {
+        HashSet<NamecardDto> attachedNamecards = _charactersByKey.Values.Select(c => c.Namecard).OfType<NamecardDto>().ToHashSet();
+
+        return
+        [
+            new CharacterPartCount("Lore", CountCharacters(c => c.Lore), CountWithoutCharacter(_loreByKey.Keys)),
+            new CharacterPartCount("History", CountCharacters(c => c.History),
+                CountWithoutCharacter(_storylineByKey.Where(s => s.Value.History is not null).Select(s => s.Key))),
+            new CharacterPartCount("VoiceOvers", CountCharacters(c => c.VoiceOvers), CountWithoutCharacter(_voiceOversByKey.Keys)),
+            new CharacterPartCount("Companion", CountCharacters(c => c.Companion), CountWithoutCharacter(_companionByKey.Keys)),
+            new CharacterPartCount("Namecard", CountCharacters(c => c.Namecard),
+                _namecardsByTitle.Values.Count(n => !attachedNamecards.Contains(n))),
+        ];
+    }
+
+    private int CountCharacters(Func<PlayableCharacterDto, object?> part)
+        => _charactersByKey.Values.Count(c => part(c) is not null);
+
+    private int CountWithoutCharacter(IEnumerable<string> keys) => keys.Count(key => !_charactersByKey.ContainsKey(key));
 
     /// <summary>Retorna true quando a página não deve seguir para os outros services.</summary>
     public bool Set(Page page, string wikiText, string key)

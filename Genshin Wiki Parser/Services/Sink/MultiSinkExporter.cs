@@ -6,7 +6,8 @@ namespace Genshin.Wiki.Parser.Services.Sink;
 
 public static class MultiSinkExporter
 {
-    public static void ExportPerType(
+    /// <summary>Grava os arquivos de cada tipo e devolve a quantidade de itens, na ordem dos registros.</summary>
+    public static IReadOnlyList<TypeCount> ExportPerType(
         IEnumerable<Page?> pages,
         IEnumerable<ParserRegistration> parsers,
         string outputDir,
@@ -15,7 +16,8 @@ public static class MultiSinkExporter
         string fileExtension = "txt"
     )
     {
-        IEnumerable<ParserRegistration> parserRegistrations = parsers as ParserRegistration[] ?? parsers.ToArray();
+        ParserRegistration[] parserRegistrations = parsers as ParserRegistration[] ?? parsers.ToArray();
+        Dictionary<string, int> counts = parserRegistrations.ToDictionary(p => p.Key, _ => 0);
         Dictionary<string, SharedArraySink<object>> sinks = new Dictionary<string, SharedArraySink<object>>();
 
         foreach (ParserRegistration parser in parserRegistrations)
@@ -40,13 +42,14 @@ public static class MultiSinkExporter
                 if (page == null) continue;
                 if (pagePredicate != null && !pagePredicate(page)) continue;
 
-                foreach (ParserRegistration p in parsers)
+                foreach (ParserRegistration p in parserRegistrations)
                 {
                     if (page.About == null) continue;
 
                     if (page.About.ObjectType == p.ObjectType && !string.IsNullOrWhiteSpace(page.title))
                     {
                         sinks[p.Key].Write(page.About);
+                        counts[p.Key]++;
                     }
                 }
             }
@@ -56,5 +59,7 @@ public static class MultiSinkExporter
             // fecha todos os arquivos mesmo se der erro
             foreach (SharedArraySink<object> s in sinks.Values) s.Dispose();
         }
+
+        return parserRegistrations.Select(p => new TypeCount(p.Key, counts[p.Key])).ToArray();
     }
 }

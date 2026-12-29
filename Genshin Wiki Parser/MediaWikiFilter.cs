@@ -10,7 +10,7 @@ namespace Genshin.Wiki.Parser;
 
 public static class MediaWikiFilter
 {
-    public static void Process(
+    public static ExportReport Process(
         string inputPath,
         string ignoreListPath,
         string outputPath,
@@ -35,9 +35,11 @@ public static class MediaWikiFilter
         QuestService questService = new();
 
         List<Page> parsedPages = new List<Page>();
+        int pagesRead = 0;
 
         void ProcessPage(Page page)
         {
+            pagesRead++;
             string wikiText = page.revision.text.content;
             if (string.IsNullOrWhiteSpace(wikiText)) return;
 
@@ -116,7 +118,7 @@ public static class MediaWikiFilter
 
         // Export after all pages were visited so services can attach late companion data
         // such as Lore, Voice-Overs and Namecards to already parsed character DTOs.
-        MultiSinkExporter.ExportPerType(
+        IReadOnlyList<TypeCount> types = MultiSinkExporter.ExportPerType(
             pages: parsedPages,
             parsers: parserRegistrations,
             outputDir: outputPath,
@@ -125,6 +127,13 @@ public static class MediaWikiFilter
             fileExtension: exportSettings.DefaultFileExtension
         );
         RunMetrics.EndPhase("export");
+
+        return new ExportReport(
+            PagesRead: pagesRead,
+            PagesExported: types.Sum(t => t.Count),
+            Characters: playableCharacterService.CharacterCount,
+            Types: types,
+            Parts: playableCharacterService.CountParts());
     }
 
 }

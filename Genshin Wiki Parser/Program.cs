@@ -1,4 +1,5 @@
 using Genshin.Wiki.Parser.Helpers;
+using Genshin.Wiki.Parser.Models.Parse;
 using Genshin.Wiki.Parser.Settings;
 
 namespace Genshin.Wiki.Parser;
@@ -33,7 +34,7 @@ class Program
 
         Console.WriteLine("Reading file " + path);
 
-        MediaWikiFilter.Process(
+        ExportReport report = MediaWikiFilter.Process(
             path,
             ignoreListPath: ResolveFromBaseDirectory(runtimeSettings.Defaults.IgnoreListPath),
             outputPath: outputPath,
@@ -43,7 +44,8 @@ class Program
             readerBatchSize: readerBatchSize
         );
 
-        Console.WriteLine("File parserd successfully!");
+        Console.WriteLine("File parsed successfully!");
+        ExportSummary.Print(report, Console.Out, Console.Error);
         RunMetrics.Print();
     }
 
