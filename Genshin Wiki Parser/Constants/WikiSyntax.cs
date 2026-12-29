@@ -12,5 +12,6 @@ public static class WikiSyntax
     public const string NestedDialogueLinePrefix = "::";
     public const string Divider = "----";
     public const string GalleryOpen = "<gallery>";
+    public const string GalleryClose = "</gallery>";
     public const string UrlMarker = "http";
 }

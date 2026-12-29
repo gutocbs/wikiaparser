@@ -9,6 +9,7 @@
   {
     "Input": "Character Infobox\n|image = Single.png\n|name = Amber\n|title2 = \u0027\u0027\u0027x\u0027\u0027\u0027\u003C!-- c --\u003E",
     "Output": {
+      "name": "Amber",
       "title2": "x"
     }
   },

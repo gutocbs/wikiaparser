@@ -10,6 +10,9 @@ internal static partial class HtmlPatterns
     [GeneratedRegex(@"<!--.*\z", RegexOptions.Singleline)]
     public static partial Regex UnclosedHtmlComment();
 
+    [GeneratedRegex(@"^(?:\s*<!--.*?-->)+\s*")]
+    public static partial Regex LeadingHtmlComments();
+
     [GeneratedRegex(@"<ref[^>]*>.*?</ref>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
     public static partial Regex RefTag();
 

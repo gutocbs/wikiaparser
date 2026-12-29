@@ -37,6 +37,29 @@ public class TextHelperTemplateTests
     public void Should_KeepMultilineValue_When_ParamSpansLines()
         => Assert.That(TextHelper.ParseTemplateParams("\n|a = one\ntwo\n|b = 3")["a"], Is.EqualTo("one\ntwo"));
 
+    [TestCase("Character Infobox\n|image = A.png\n|name = Zhongli\n|type = Quest NPC")]
+    [TestCase("Character Infobox\n|image = <gallery>A.png|Card</gallery>\n|name = Zhongli")]
+    [TestCase("Character Infobox\n|image = A.png\n<!--Info-->|name = Zhongli")]
+    public void Should_KeepNextField_When_ImageHasNoMultilineGallery(string infobox)
+        => Assert.That(TextHelper.ParseTemplateFields(infobox).GetValueOrDefault("name"), Is.EqualTo("Zhongli"));
+
+    [TestCase("Character Infobox\n<!--Info-->|type = Playable\n|quality = 4")]
+    [TestCase("Character Infobox\n|image = <gallery>\nA.png|Card\n</gallery>\n\n<!-- a --> <!-- b -->|type = Playable")]
+    public void Should_ReadField_When_CommentComesFirstOnTheLine(string infobox)
+    {
+        Assert.That(TextHelper.ParseTemplateFields(infobox).GetValueOrDefault("type"), Is.EqualTo("Playable"));
+        Assert.That(TextHelper.ParseTemplateFields(infobox, "Character Infobox").GetValueOrDefault("type"), Is.EqualTo("Playable"));
+    }
+
+    [Test]
+    public void Should_IgnoreField_When_ItIsCommentedOut()
+    {
+        const string infobox = "Character Infobox\n|name = A\n<!--|type = Old-->\n|quality = 4";
+
+        Assert.That(TextHelper.ParseTemplateFields(infobox).Keys, Is.EquivalentTo(new[] { "name", "quality" }));
+        Assert.That(TextHelper.ParseTemplateFields(infobox, "Character Infobox").Keys, Is.EquivalentTo(new[] { "name", "quality" }));
+    }
+
     [TestCase("{{Item Infobox\n|id = 1\n}}")]
     [TestCase("{{Item_Infobox\n|id = 1\n}}")]
     [TestCase("{{item_infobox\n|id = 1\n}}")]

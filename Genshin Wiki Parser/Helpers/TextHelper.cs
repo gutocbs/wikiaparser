@@ -87,14 +87,14 @@ public static partial class TextHelper
         StringBuilder currentValue = new StringBuilder();
 
         using StringReader reader = new StringReader(content);
-        string? line;
-        while ((line = reader.ReadLine()) != null)
+        string? line = ReadFieldLine(reader);
+        while (line != null)
         {
             // ignora a galeria inteira (é volumosa e irrelevante para o DTO)
             if (line.TrimStart().StartsWith($"{WikiSyntax.FieldPrefix}{CommonFieldNames.Image}", StringComparison.OrdinalIgnoreCase))
             {
                 // consome linhas até fechar </gallery> (ou até próximo |key)
-                ConsumeImageBlock(reader, ref line);
+                line = ConsumeImageBlock(reader, line);
                 continue;
             }
 
@@ -130,6 +130,8 @@ public static partial class TextHelper
                     currentValue.Append(line.TrimEnd());
                 }
             }
+
+            line = ReadFieldLine(reader);
         }
 
         // último campo
@@ -141,21 +143,31 @@ public static partial class TextHelper
         return dict;
     }
 
-    public static void ConsumeImageBlock(StringReader reader, ref string line)
+    // Lê a próxima linha sem os comentários que antecedem um campo, ex.: "<!--Info-->|type = Playable"
+    private static string? ReadFieldLine(StringReader reader)
     {
-        // Já estamos numa linha que começa com |image
-        // Se houver <gallery>, consome até </gallery> (as linhas são descartadas)
-        bool inGallery = line.Contains(WikiSyntax.GalleryOpen, StringComparison.OrdinalIgnoreCase);
-        while (true)
+        string? line = reader.ReadLine();
+        if (line is null || !line.TrimStart().StartsWith("<!--", StringComparison.Ordinal)) return line;
+
+        string withoutComments = HtmlPatterns.LeadingHtmlComments().Replace(line, "");
+        return withoutComments.StartsWith(WikiSyntax.FieldPrefix, StringComparison.Ordinal) ? withoutComments : line;
+    }
+
+    // Descarta o campo |image, com a galeria se houver, e devolve a próxima linha a processar
+    private static string? ConsumeImageBlock(StringReader reader, string line)
+    {
+        bool inGallery = line.Contains(WikiSyntax.GalleryOpen, StringComparison.OrdinalIgnoreCase)
+                         && !line.Contains(WikiSyntax.GalleryClose, StringComparison.OrdinalIgnoreCase);
+        string? next;
+        while ((next = ReadFieldLine(reader)) != null)
         {
-            string? l = reader.ReadLine();
-            if (l == null) break;
-            if (inGallery && l.IndexOf("</gallery>", StringComparison.OrdinalIgnoreCase) >= 0)
-                break;
-            // também paramos se encontrar claramente o começo de outro campo
-            if (!inGallery && l.StartsWith(WikiSyntax.FieldPrefix, StringComparison.Ordinal)) break;
+            if (inGallery && next.Contains(WikiSyntax.GalleryClose, StringComparison.OrdinalIgnoreCase))
+                return ReadFieldLine(reader);
+            // sem galeria, o bloco termina no começo do próximo campo
+            if (!inGallery && next.StartsWith(WikiSyntax.FieldPrefix, StringComparison.Ordinal))
+                return next;
         }
-        // no retorno normal, nada a fazer — optamos por não salvar imagem no DTO
+        return null;
     }
 
     // Normaliza a chave: remove comentários de fim, espaços e trailing colon
@@ -323,7 +335,7 @@ public static partial class TextHelper
 
         using StringReader reader = new StringReader(content);
         string? line;
-        while ((line = reader.ReadLine()) != null)
+        while ((line = ReadFieldLine(reader)) != null)
         {
             if (line.TrimStart().StartsWith(WikiSyntax.FieldPrefix, StringComparison.Ordinal))
             {
