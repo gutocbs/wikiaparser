@@ -1,6 +1,6 @@
 # Genshin Wiki Parser
 
-> Extracts structured JSON from Genshin Impact Fandom database dump into tidy, chunked datasets.
+> Extracts structured JSON from a Genshin Impact Fandom database dump.
 
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet\&logoColor=white)](https://dotnet.microsoft.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-29ab87.svg)](#license)
@@ -13,135 +13,150 @@
 
 * [Overview](#overview)
 * [What it parses](#what-it-parses)
-* [How it decides the type](#how-it-decides-the-type)
-* [Output format](#output-format)
 * [Quick start](#quick-start)
-* [Build & publish](#build--publish)
-* [Config](#config)
-* [Chunking / splitting big outputs](#chunking--splitting-big-outputs)
-* [Extending (add a new parser)](#extending-add-a-new-parser)
-* [FAQ](#faq)
+* [Command-line options](#command-line-options)
+* [Output](#output)
+* [Configuration](#configuration)
+* [Build, test & publish](#build-test--publish)
 * [Project layout](#project-layout)
 * [License](#license)
+* [Legal](#legal)
 
 ---
 
 ## Overview
 
-This worker ingests wiki “pages” (XML with `#text` holding wikitext), detects the entity type (weapon, artifact, NPC, etc.), parses to strong-typed DTOs, and writes JSON files.
-Large categories are **sharded** into many small files to keep search/indexing easier.
+This console app streams a MediaWiki XML dump, detects the type of each page from its wikitext, parses it into a typed DTO and writes one set of JSON files per type.
 
-> \[!TIP]
-> Designed for bulk runs (tens of thousands of pages) and incremental re-parses. The sinks avoid duplicating objects and support alphabetical or size-based splits.
+All types are exported at the end of the run. Character pages are spread over several subpages, so a character is only complete after the whole dump has been read.
 
 ---
 
 ## What it parses
 
-* **Characters** (core info + Lore + Quotes)
-* **Weapons**
-* **Artifacts** (pieces + set)
-* **NPCs** (including in-page **Dialogue**)
-* **Enemies**
-* **Factions**
-* **Books / Book Collections**
-* **Locations / Points of Interest**
-* **Items** (incl. Quest Items)
-* **Furnishings**
-* **Quests**
+The type is chosen by the infobox template. Spaces and underscores in the template name are equivalent.
 
----
+| Type | File prefix | Page marker |
+| --- | --- | --- |
+| Playable characters | `playableCharacters` | `{{Character Infobox` with character tabs, no `/` in the title and a `type` other than NPC |
+| NPCs, with dialogue | `npcs` | `{{Character Infobox` with an NPC `type`, or none |
+| Quests, with dialogue | `quest` | `{{Quest Infobox` |
+| Weapons | `weapons` | `{{Weapon Infobox` |
+| Artifact pieces | `artifacts` | `{{Artifact Infobox` |
+| Enemies | `enemy` | `{{Enemy Infobox` |
+| Factions | `factions` | `{{Faction Infobox` |
+| Book collections | `books` | `{{Book Collection Infobox` |
+| Locations | `location` | `{{Location Infobox` |
+| Items | `item` | `{{Item Infobox` |
+| Furnishings | `furnishing` | `{{Furnishing Infobox` |
 
-## How it decides the type
-
-The parser checks wikitext markers inside the `#text` field:
-
-| Type       | Key markers (examples)                                      |
-| ---------- | ----------------------------------------------------------- |
-| Character  | `{{Character Infobox`, `{{VO/Story`, `{{Combat VO`          |
-| Weapon     | `{{Weapon Infobox`                                          |
-| Artifact   | `{{Artifact Infobox`                                        |
-| NPC        | `{{Character Infobox` + `==Dialogue==`/`{{Dialogue Start}}` |
-| Enemy      | `{{Enemy Infobox`                                           |
-| Faction    | `{{Faction Infobox`                                         |
-| Book       | `{{Book Collection Infobox` / `{{Book Infobox`              |
-| Location   | `{{Location Infobox`                                        |
-| Item       | `{{Item Infobox`                                            |
-| Furnishing | `{{Furnishing Infobox`                                      |
-| Quest      | `{{Quest Infobox`                                           |
-
----
-
-## Output format
-
-Each parsed object becomes a compact JSON. Collections can **split** deterministically:
-
-```
-out/
-  characters/
-    A/
-      Albedo.json
-    B/
-      Baizhu.json
-    ...
-  weapons/
-    favonius/
-      Favonius-Sword.json
-      Favonius-Greatsword.json
-  artifacts/
-    long-nights-oath/
-      pieces/
-        Flower-of-Life.json
-        ...
-      set.json
-  npcs/
-    C/
-      Caterpillar.json
-  ...
-```
-
-* **Stable file names** 
-* **Alphabetical** folders by first letter (or series/set where it makes sense)
-* Optional **size caps** (e.g., after N objects per file)
+Playable characters also receive data from other pages: `/Profile` or `/Lore`, `/Storyline`, `/Voice-Overs`, `/Companion` and their namecard.
 
 ---
 
 ## Quick start
 
-### Prerequirements
-
-* [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download)
-
-### Run (framework-dependent)
+1. Install the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+2. Download the database dump from the wiki's `Special:Statistics` page and extract the `.xml` file.
+3. Run from the repository root:
 
 ```bash
-dotnet run -c Release --project src/Worker/Worker.csproj -- \
-  --input "/path/to/pages/*.xml" \
-  --out "./out"
+dotnet run -c Release --project "Genshin Wiki Parser/Genshin Wiki Parser.csproj" -- --input "/path/to/gensinimpact_pages_full.xml" --out "./out"
 ```
+
+Use an absolute path in `--input`: a relative one is resolved from the folder of the executable, not from the current folder.
 
 ---
 
-## Build & publish
+## Command-line options
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `--input <path>` | `gensinimpact_pages*.xml` | Dump to read. The file name may contain `*`, but exactly one file must match. |
+| `--out <folder>` | `files` | Output folder. A relative path is resolved from the current folder. |
+| `--reader-queue <n>` | `8` | Batches of pages the reader thread may read ahead. `0` turns the thread off. The output is the same. |
+| `--reader-batch <n>` | `64` | Pages per batch, 1 or more. |
+
+An unknown option, a missing or invalid value, or a missing input file prints an error and ends with exit code 1.
+
+---
+
+## Output
+
+```text
+out/
+  playableCharacters_01.txt
+  playableCharacters_02.txt
+  npcs_01.txt
+  weapons_01.txt
+  ...
+```
+
+* Each file is a valid JSON array, saved as `<prefix>_NN.txt`.
+* A new file starts when the current one reaches 500,000 words or 200 MB.
+* `ObjectType` is written as a number. Fields without a value are omitted, but empty texts and lists are kept.
+* Sections that the wiki has not written yet, such as `(To be added.)`, are omitted.
+* Player choices in quest and NPC dialogue have `[Choice]` as the speaker.
+
+**Files from previous runs.** Files with the same name are overwritten. After a successful export, the parser also deletes the leftover parts of each exported type. For example, if the new run ends at `quest_13.txt`, an old `quest_14.txt` is deleted and listed in the console. Other files are never deleted, and a type with no items in the new run keeps its old files.
+
+At the end, the console shows how many items of each type were exported. A type, or a character part, with zero items produces a warning, because the wiki format may have changed.
+
+---
+
+## Configuration
+
+The files are copied next to the executable. Command-line options override `runtime-settings.json`.
+
+| File | Contents |
+| --- | --- |
+| `Configuration/runtime-settings.json` | Default input, output folder, ignore list path and reader settings |
+| `Configuration/export-settings.json` | File extension, size limits and JSON formatting |
+| `Configuration/parser-registrations.json` | Exported types (`objectType`) and their file prefixes (`key`) |
+| `IgnoreList.json` | Pages to skip |
+
+In `IgnoreList.json`, matching ignores case:
+
+* `titles`: an entry that ends with `:`, such as `File:`, matches only the start of the title. Any other entry matches any part of it.
+* `keywords`: matches any part of the title or of the page text.
+
+---
+
+## Build, test & publish
 
 ```bash
+dotnet build "Genshin Wiki Parser.sln"
+dotnet test "Genshin Wiki Parser.sln"
+
 # Windows x64
-dotnet publish src/Worker/Worker.csproj -c Release -f net10.0 -r win-x64 -o out/win-x64
+dotnet publish "Genshin Wiki Parser/Genshin Wiki Parser.csproj" -c Release -r win-x64 -o out/win-x64
 
 # Linux x64
-dotnet publish src/Worker/Worker.csproj -c Release -f net10.0 -r linux-x64 -o out/linux-x64
+dotnet publish "Genshin Wiki Parser/Genshin Wiki Parser.csproj" -c Release -r linux-x64 -o out/linux-x64
 ```
+
+To compare the output of two versions, use `tools/compare-output.ps1`.
 
 ---
 
-## Chunking / splitting big outputs
+## Project layout
 
-The default sink (**SharedArraySink**) writes per-collection and splits by **alphabet** or **object count**:
+| Path | Contents |
+| --- | --- |
+| `Genshin Wiki Parser/Parsers/` | One parser per type |
+| `Genshin Wiki Parser/Services/` | Dump reader, page handling and export |
+| `Genshin Wiki Parser/Models/` | DTOs written to the JSON files |
+| `Genshin Wiki Parser/Helpers/` | Wikitext cleanup, command line, ignore list and console summary |
+| `Genshin Wiki Parser.Tests/` | Tests, a small synthetic dump and output snapshots |
+| `tools/` | Output comparison script |
 
-* **Alphabetical**: `A/`, `B/`, …, based on `Title` (fast lookup, stable).
-* **Size-based**: start a new file after **N** objects.
+[AGENTS.md](AGENTS.md) describes the architecture and conventions, in Portuguese.
 
-> This keeps files small enough for quick greps and avoids giant monoliths.
+---
+
+## License
+
+[MIT](LICENSE)
 
 ---
 
