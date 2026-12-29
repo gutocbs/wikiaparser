@@ -102,14 +102,13 @@ public class ParserBehaviorTests
     }
 
     [Test]
-    public void Quirk_Should_KeepOnlyFirstNpc_When_LocationListsSeveralNpcs()
+    public void Should_KeepAllNpcsAndDescriptions_When_LocationListsSeveral()
     {
-        // Bug conhecido: o "$" multiline faz a seção ==NPCs== terminar na primeira linha.
         const string text = "{{Location Infobox\n|type = Tavern\n}}\n==NPCs==\n* [[Charles]]\n* [[Diluc]]\n==Descriptions==\n{{Description|One.|Map}}\n{{Description|Two.|Other}}";
 
         LocationDto? location = LocationParser.TryParse(text, "Angel's Share");
 
-        Assert.That(location!.Npcs, Is.EqualTo(new[] { "Charles" }));
-        Assert.That(location.Descriptions.Select(d => d.Text), Is.EqualTo(new[] { "One." }));
+        Assert.That(location!.Npcs, Is.EqualTo(new[] { "Charles", "Diluc" }));
+        Assert.That(location.Descriptions.Select(d => d.Text), Is.EqualTo(new[] { "One.", "Two." }));
     }
 }

@@ -476,6 +476,25 @@ public static partial class TextHelper
         return string.IsNullOrWhiteSpace(cleaned) ? null : cleaned;
     }
 
+    /// <summary>
+    /// Wikitext original de uma seção, com as subseções, até o próximo título de nível igual ou superior.
+    /// </summary>
+    public static string? ExtractRawSection(string fullText, string heading)
+    {
+        Match current = DynamicPatterns.GetSectionHeadingRegex(heading).Match(fullText);
+        if (!current.Success) return null;
+
+        int level = HeadingLevel(current);
+        int start = current.Index + current.Length;
+
+        Match next = TextCleanupPatterns.AnyHeading().Match(fullText, start);
+        while (next.Success && HeadingLevel(next) > level) next = next.NextMatch();
+
+        return next.Success ? fullText[start..next.Index] : fullText[start..];
+    }
+
+    private static int HeadingLevel(Match heading) => heading.Value.TakeWhile(c => c == '=').Count();
+
     public static bool ContainsIgnoreCase(string? hay, string needle)
         => hay?.IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0;
 

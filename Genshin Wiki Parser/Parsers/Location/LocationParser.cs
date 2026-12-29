@@ -6,12 +6,6 @@ namespace Genshin.Wiki.Parser.Parsers.Location;
 
 public static partial class LocationParser
 {
-    [GeneratedRegex(@"(?ms)^\s*==\s*NPCs\s*==\s*(?<blk>.+?)(?:^\s*==|$)")]
-    private static partial Regex NpcsSectionRegex();
-
-    [GeneratedRegex(@"(?ms)^\s*==\s*Descriptions\s*==\s*(?<blk>.+?)(?:^\s*==|$)")]
-    private static partial Regex DescriptionsSectionRegex();
-
     [GeneratedRegex(@"\{\{\s*Description\s*\|\s*(?<txt>[^|}]+?)(?:\|\s*(?<src>[^|}]+))?\s*\}\}", RegexOptions.IgnoreCase)]
     private static partial Regex LocationDescriptionTemplateRegex();
 
@@ -70,10 +64,9 @@ public static partial class LocationParser
     // ---- helpers ----
     private static IEnumerable<string> ExtractNpcNames(string text)
     {
-        Match m = NpcsSectionRegex().Match(text);
-        if (!m.Success) yield break;
+        string? blk = TextHelper.ExtractRawSection(text, "NPCs");
+        if (blk is null) yield break;
 
-        string blk = m.Groups["blk"].Value;
         foreach (string line in blk.Split('\n'))
         {
             if (!line.TrimStart().StartsWith("*", StringComparison.Ordinal)) continue;
@@ -85,10 +78,9 @@ public static partial class LocationParser
 
     private static IEnumerable<LocationDescriptionDto> ExtractDescriptionsSection(string text)
     {
-        Match m = DescriptionsSectionRegex().Match(text);
-        if (!m.Success) yield break;
+        string? blk = TextHelper.ExtractRawSection(text, "Descriptions");
+        if (blk is null) yield break;
 
-        string blk = m.Groups["blk"].Value;
         foreach (Match d in LocationDescriptionTemplateRegex().Matches(blk))
         {
             string txt = TextHelper.CleanText(d.Groups["txt"].Value);
