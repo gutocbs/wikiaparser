@@ -1,1 +1,1 @@
-[{"Category":"Large Furnishing","Subcategory":"Bed","Description":"A comfy bed.","Sources":["Creation"],"BlueprintSources":["Realm Depot"],"ObjectType":9,"Title":"Wooden Bed"}]
+[{"Category":"Large Furnishing","Subcategory":"Bed","Description":"A comfy bed.","Sources":["Creation"],"BlueprintSources":["Realm Depot"],"ObjectType":9,"Title":"Wooden Bed"},{"Category":"Large Furnishing","Subcategory":"Bed","Description":"A bed whose infobox name has an underscore.","Sources":[],"BlueprintSources":[],"ObjectType":9,"Title":"Underscore Bed"}]

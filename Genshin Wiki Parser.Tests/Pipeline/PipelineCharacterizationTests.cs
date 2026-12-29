@@ -88,12 +88,12 @@ public class PipelineCharacterizationTests
         Assert.That(report.PagesRead, Is.EqualTo(pagesRead));
         Assert.That(report.PagesExported, Is.EqualTo(report.Types.Sum(t => t.Count)));
         Assert.That(report.Types.Select(t => t.Key).Take(3), Is.EqualTo(new[] { "playableCharacters", "npcs", "quest" }), "ordem da configuração");
-        Assert.That(report.Characters, Is.EqualTo(3));
+        Assert.That(report.Characters, Is.EqualTo(4));
         Assert.That(report.Parts, Is.EqualTo(new[]
         {
-            new CharacterPartCount("Lore", 3, 1),
-            new CharacterPartCount("History", 0, 0),
-            new CharacterPartCount("VoiceOvers", 1, 0),
+            new CharacterPartCount("Lore", 4, 1),
+            new CharacterPartCount("History", 1, 0),
+            new CharacterPartCount("VoiceOvers", 2, 0),
             new CharacterPartCount("Companion", 1, 0),
             new CharacterPartCount("Namecard", 2, 1),
         }));

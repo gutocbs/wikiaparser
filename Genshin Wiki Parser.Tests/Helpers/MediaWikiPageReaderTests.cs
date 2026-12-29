@@ -137,8 +137,8 @@ public class MediaWikiPageReaderTests
     {
         List<Page> pages = MediaWikiPageReader.ReadPages(TestPaths.Fixture("mini-dump.xml")).ToList();
 
-        Assert.That(pages, Has.Count.EqualTo(29));
+        Assert.That(pages, Has.Count.EqualTo(37));
         Assert.That(pages[0].title, Is.EqualTo("Amber/Lore"));
-        Assert.That(pages[^1].title, Is.EqualTo("Teyvat"));
+        Assert.That(pages[^1].title, Is.EqualTo("Nested Item"));
     }
 }

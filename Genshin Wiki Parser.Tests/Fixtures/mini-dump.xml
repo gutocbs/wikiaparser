@@ -52,8 +52,7 @@ Line two.
       <id>102</id>
       <model>wikitext</model>
       <format>text/x-wiki</format>
-      <text bytes="1" xml:space="preserve">{{Character Tabs}}
-{{Item Infobox
+      <text bytes="1" xml:space="preserve">{{Item Infobox
 |id = 210002
 |type = Namecard
 |group = Character Namecards
@@ -229,8 +228,7 @@ Kaeya is charming.&lt;br /&gt;And cunning.</text>
       <id>109</id>
       <model>wikitext</model>
       <format>text/x-wiki</format>
-      <text bytes="1" xml:space="preserve">{{Character Tabs}}
-{{Item Infobox
+      <text bytes="1" xml:space="preserve">{{Item Infobox
 |id = 210001
 |type = Namecard
 |group = Character Namecards
@@ -253,7 +251,7 @@ Kaeya is charming.&lt;br /&gt;And cunning.</text>
 |id = 210003
 |type = Namecard
 |group = Character Namecards
-|description = Without the tabs template this becomes an item.
+|description = Namecard without a matching character.
 |source1 = Friendship.
 }}
 '''Diluc: Dawn''' is a [[Namecard]] obtained by reaching friendship.</text>
@@ -667,6 +665,146 @@ Written by [[User:Someone]].</text>
       <model>wikitext</model>
       <format>text/x-wiki</format>
       <text bytes="1" xml:space="preserve">'''Teyvat''' is the world. No infobox here.</text>
+    </revision>
+  </page>
+  <page>
+    <title>Zhongli/Storyline</title>
+    <ns>0</ns>
+    <id>30</id>
+    <revision>
+      <id>130</id>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="1" xml:space="preserve">{{Character Tabs}}
+{{Character Infobox
+|image = Zhongli.png
+|name = Zhongli
+|type = Quest NPC
+}}
+==Profile==
+===Personality===
+Not exported because the profile page has it.
+===Appearance===
+Zhongli wears a long coat.
+==History==
+===Background===
+Once known as [[Rex Lapis]].
+===Present Day===
+Now a consultant.
+==Trivia==
+Not exported.</text>
+    </revision>
+  </page>
+  <page>
+    <title>Zhongli/Voice-Overs</title>
+    <ns>0</ns>
+    <id>31</id>
+    <revision>
+      <id>131</id>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="1" xml:space="preserve">{{Character Tabs}}
+{{VO/Story
+&lt;!--Hello--&gt;|vo_01_01_title = Hello
+|vo_01_01_tx = I am Zhongli.
+}}</text>
+    </revision>
+  </page>
+  <page>
+    <title>Zhongli/Profile</title>
+    <ns>0</ns>
+    <id>32</id>
+    <revision>
+      <id>132</id>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="1" xml:space="preserve">{{Character Tabs}}
+{{Quote|Osmanthus wine tastes the same as I remember.|Zhongli}}
+==Personality==
+Zhongli is calm.</text>
+    </revision>
+  </page>
+  <page>
+    <title>Zhongli/Lore</title>
+    <ns>0</ns>
+    <id>33</id>
+    <revision>
+      <id>133</id>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="1" xml:space="preserve">#REDIRECT [[Zhongli/Profile]]</text>
+    </revision>
+  </page>
+  <page>
+    <title>Zhongli</title>
+    <ns>0</ns>
+    <id>34</id>
+    <revision>
+      <id>134</id>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="1" xml:space="preserve">{{CharacterTabs}}
+{{Character Infobox
+|image = &lt;gallery&gt;
+Zhongli Card.png|Card
+&lt;/gallery&gt;
+
+&lt;!--Info--&gt;|type = Playable
+|name = Zhongli
+|quality = 5
+|weapon = Polearm
+|element = Geo
+}}
+'''Zhongli''' is a consultant of the Wangsheng Funeral Parlor.</text>
+    </revision>
+  </page>
+  <page>
+    <title>Paimon</title>
+    <ns>0</ns>
+    <id>35</id>
+    <revision>
+      <id>135</id>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="1" xml:space="preserve">{{Character Tabs}}
+{{Character Infobox
+|type = Quest NPC
+|region = [[Mondstadt]]
+}}
+'''Paimon''' is the Traveler's companion.</text>
+    </revision>
+  </page>
+  <page>
+    <title>Underscore Bed</title>
+    <ns>0</ns>
+    <id>36</id>
+    <revision>
+      <id>136</id>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="1" xml:space="preserve">{{Furnishing_Infobox
+|category = Large Furnishing
+|subcategory = Bed
+|description = A bed whose infobox name has an underscore.
+}}</text>
+    </revision>
+  </page>
+  <page>
+    <title>Nested Item</title>
+    <ns>0</ns>
+    <id>37</id>
+    <revision>
+      <id>137</id>
+      <model>wikitext</model>
+      <format>text/x-wiki</format>
+      <text bytes="1" xml:space="preserve">{{Item Infobox
+|id = 112002
+|type = Local Specialty
+|description = Grows near {{Color|Geo|rocks}} only.
+|source1 = Sold by {{NPC|Bolai}}
+|source2 =
+|source3 = Found in [[Liyue]]
+}}</text>
     </revision>
   </page>
 </mediawiki>
