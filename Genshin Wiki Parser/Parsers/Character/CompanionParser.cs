@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Genshin.Wiki.Parser.Helpers;
 using Genshin.Wiki.Parser.Models.Character;
@@ -50,7 +51,7 @@ public static partial class CompanionParser
     // ---------- Idle Quotes ----------
     private static List<CompanionQuoteDto>? ExtractIdleQuotes(string text)
     {
-        string? section = TextHelper.ExtractSection(text, "Idle Quotes");
+        string? section = TextHelper.ExtractRawSection(text, "Idle Quotes");
         if (section == null) return null;
 
         string? block = ExtractDialogueBlock(section);
@@ -94,7 +95,7 @@ public static partial class CompanionParser
     // ---------- Dialogue (principal ou cenários especiais) ----------
     private static CompanionDialogueScenarioDto? ExtractDialogueScenario(string fullText, string sectionTitle, string? scenarioTitle)
     {
-        string? section = TextHelper.ExtractSection(fullText, sectionTitle);
+        string? section = TextHelper.ExtractRawSection(fullText, sectionTitle);
         if (section == null) return null;
 
         // dentro da seção, pega entre {{Dialogue Start}} e {{Dialogue End}}
@@ -115,7 +116,7 @@ public static partial class CompanionParser
 
     private static List<CompanionDialogueScenarioDto>? ExtractSpecialDialogues(string fullText)
     {
-        string? special = TextHelper.ExtractSection(fullText, "Special Dialogue");
+        string? special = TextHelper.ExtractRawSection(fullText, "Special Dialogue");
         if (special == null) return null;
 
         List<CompanionDialogueScenarioDto> result = new List<CompanionDialogueScenarioDto>();
@@ -163,7 +164,16 @@ public static partial class CompanionParser
     {
         List<CompanionDialogueEntryDto> entries = new List<CompanionDialogueEntryDto>();
         List<string?> conditions = new List<string?>();
+        // Grupos numerados por cenário: escolhas seguidas formam um grupo, e as respostas herdam o grupo da escolha
+        int choiceGroupCount = 0;
         string? currentChoiceGroup = null;
+        bool previousWasChoice = false;
+
+        void EndChoiceGroup()
+        {
+            currentChoiceGroup = null;
+            previousWasChoice = false;
+        }
 
         using StringReader sr = new StringReader(dialogueBlock);
         string? line;
@@ -180,56 +190,45 @@ public static partial class CompanionParser
                 cond = TextHelper.StripParens(cond);
                 cond = TextHelper.CleanInline(cond);
                 if (!string.IsNullOrWhiteSpace(cond)) conditions.Add(cond);
+                EndChoiceGroup(); // a condição abre outra conversa
                 continue;
             }
 
-            // linhas de “player choice”: ":{{DIcon}} Pergunta"
-            if (raw.StartsWith(":", StringComparison.Ordinal))
+            if (!raw.StartsWith(":", StringComparison.Ordinal))
             {
-                string body = raw.TrimStart(':').Trim();
-
-                if (TextHelper.ContainsDialogueIcon(body))
-                {
-                    // inicia/continua um grupo de escolhas
-                    currentChoiceGroup ??= Guid.NewGuid().ToString("N");
-
-                    // remove {{DIcon}} e limpa
-                    body = TextHelper.RemoveDialogueIcons(body);
-                    body = TextHelper.CleanText(body);
-
-                    if (!string.IsNullOrWhiteSpace(body))
-                        entries.Add(new CompanionDialogueEntryDto { Role = "Player", Text = body, ChoiceGroup = currentChoiceGroup });
-
-                    continue;
-                }
-
-                // fala do NPC na forma de um único ':' com áudio embutido
-                // padrão: {{A|file.ogg}} '''Nome:''' Texto
-                List<string>? audio = ExtractAudioFiles(body, out string? remainder);
-                string spoken = TextHelper.CleanText(RemoveSpeakerBold(remainder));
-
-                if (!string.IsNullOrWhiteSpace(spoken) || (audio?.Count ?? 0) > 0)
-                    entries.Add(new CompanionDialogueEntryDto { Role = DialogueRoleNames.Npc, Text = spoken, AudioFiles = audio, ChoiceGroup = currentChoiceGroup });
-
+                EndChoiceGroup();
                 continue;
             }
 
-            // linhas de resposta do NPC vinculadas a uma escolha começam com '::'
-            if (raw.StartsWith("::", StringComparison.Ordinal))
+            // falas começam com um ou mais ':'; as do jogador têm ícone: ":{{DIcon}} Pergunta"
+            string body = raw.TrimStart(':').Trim();
+
+            if (TextHelper.ContainsDialogueIcon(body))
             {
-                string body = raw.TrimStart(':').TrimStart(':').Trim();
-                List<string>? audio = ExtractAudioFiles(body, out string? remainder);
-                string spoken = TextHelper.CleanText(RemoveSpeakerBold(remainder));
+                if (!previousWasChoice)
+                    currentChoiceGroup = (++choiceGroupCount).ToString(CultureInfo.InvariantCulture);
+                previousWasChoice = true;
 
-                if (!string.IsNullOrWhiteSpace(spoken) || (audio?.Count ?? 0) > 0)
-                    entries.Add(new CompanionDialogueEntryDto { Role = DialogueRoleNames.Npc, Text = spoken, AudioFiles = audio, ChoiceGroup = currentChoiceGroup });
+                // remove {{DIcon}} e limpa
+                body = TextHelper.RemoveDialogueIcons(body);
+                body = TextHelper.CleanText(body);
+
+                if (!string.IsNullOrWhiteSpace(body))
+                    entries.Add(new CompanionDialogueEntryDto { Role = "Player", Text = body, ChoiceGroup = currentChoiceGroup });
 
                 continue;
             }
 
-            // reset do grupo se aparecer uma linha fora do fluxo de escolhas
-            if (!raw.StartsWith(":", StringComparison.Ordinal) && !raw.StartsWith("::", StringComparison.Ordinal))
-                currentChoiceGroup = null;
+            // fala do NPC, com um ou mais ':' e áudio embutido
+            // padrão: {{A|file.ogg}} '''Nome:''' Texto
+            List<string>? audio = ExtractAudioFiles(body, out string? remainder);
+            string spoken = TextHelper.CleanText(RemoveSpeakerBold(remainder));
+
+            if (!string.IsNullOrWhiteSpace(spoken) || (audio?.Count ?? 0) > 0)
+            {
+                entries.Add(new CompanionDialogueEntryDto { Role = DialogueRoleNames.Npc, Text = spoken, AudioFiles = audio, ChoiceGroup = currentChoiceGroup });
+                previousWasChoice = false;
+            }
         }
 
         return (entries, conditions);

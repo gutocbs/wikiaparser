@@ -17,8 +17,7 @@ using Genshin.Wiki.Parser.Tests.Support;
 namespace Genshin.Wiki.Parser.Tests.Parsers;
 
 /// <summary>
-/// Fixa comportamentos atuais relevantes (inclusive quirks conhecidos) para que as otimizações não os alterem
-/// sem intenção. Testes marcados "Quirk" documentam bugs conhecidos que ficaram fora do escopo de performance.
+/// Fixa comportamentos relevantes dos parsers para que otimizações e correções não os alterem sem intenção.
 /// </summary>
 [TestFixture]
 public class ParserBehaviorTests
@@ -94,17 +93,6 @@ public class ParserBehaviorTests
         bool parsed = Set(page);
 
         Assert.That(parsed, Is.False);
-    }
-
-    [Test]
-    public void Quirk_Should_ReturnNull_When_CompanionPageHasDialogueSections()
-    {
-        // Bug conhecido: ExtractSection limpa "{{Dialogue Start}}" antes de procurá-lo, então nada é encontrado.
-        const string text = "==Idle Quotes==\n{{Dialogue Start}}\n:{{DIcon|Idle}} Hey!\n{{Dialogue End}}\n==Dialogue==\n{{Dialogue Start}}\n:'''Amber:''' Hi\n{{Dialogue End}}";
-
-        CompanionDto? companion = CompanionParser.TryParse(text, "Amber/Companion");
-
-        Assert.That(companion, Is.Null);
     }
 
     [Test]

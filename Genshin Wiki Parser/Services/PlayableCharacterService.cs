@@ -77,7 +77,10 @@ public class PlayableCharacterService
             return SetPart(_voiceOversByKey, key, VoiceOverParser.TryParse(wikiText, page.title));
 
         if (HasSuffix(page, WikiPageMarkers.CompanionSuffix))
-            return SetPart(_companionByKey, key, CompanionParser.TryParse(wikiText, page.title));
+        {
+            SetPart(_companionByKey, key, CompanionParser.TryParse(wikiText, page.title));
+            return false; // a mesma página também é exportada como mobília
+        }
 
         return false;
     }

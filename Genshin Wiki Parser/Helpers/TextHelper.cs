@@ -577,12 +577,11 @@ public static partial class TextHelper
 
     public static MatchCollection MatchDialogueBlocks(string text) => DialoguePatterns.DialogueBlock().Matches(text);
 
+    // Conteúdo de todos os blocos {{Dialogue Start}} ... {{Dialogue End}} da seção, na ordem
     public static string? ExtractDialogueBlockContent(string section)
     {
-        Match start = DialoguePatterns.DialogueStart().Match(section);
-        Match end = DialoguePatterns.DialogueEnd().Match(section);
-        if (!start.Success || !end.Success || end.Index <= start.Index) return null;
-        return section.Substring(start.Index + start.Length, end.Index - (start.Index + start.Length)).Trim();
+        MatchCollection blocks = MatchDialogueBlocks(section);
+        return blocks.Count > 0 ? string.Join('\n', blocks.Select(b => b.Groups["body"].Value.Trim())) : null;
     }
 
     public static string RemoveAudioTemplates(string text) => DialoguePatterns.AudioTemplate().Replace(text, "");

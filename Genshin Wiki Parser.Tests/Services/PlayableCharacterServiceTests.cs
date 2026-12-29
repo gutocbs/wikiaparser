@@ -183,4 +183,17 @@ public class PlayableCharacterServiceTests
         Assert.That(TestPages.Set(_service, page), Is.True);
         Assert.That(page.About, Is.Null);
     }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void Should_AttachCompanionAndKeepFurnishing_When_PageIsCompanion(bool characterFirst)
+    {
+        Page companion = TestPages.Create("Amber/Companion",
+            "{{Character Tabs}}\n{{Furnishing Infobox\n|category = Companion\n}}\n==Idle Quotes==\n{{Dialogue Start}}\n:{{DIcon|Idle}} Hey!\n{{Dialogue End}}");
+
+        PlayableCharacterDto amber = SetBoth(TestPages.Create("Amber", Character("Amber")), companion, characterFirst);
+
+        Assert.That(amber.Companion?.IdleQuotes?.Single().Text, Is.EqualTo("Hey!"));
+        Assert.That(TestPages.Set(_service, companion), Is.False, "a página também precisa chegar ao parser de mobília");
+    }
 }
