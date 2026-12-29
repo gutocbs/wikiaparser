@@ -60,6 +60,6 @@ public static class MultiSinkExporter
             foreach (SharedArraySink<object> s in sinks.Values) s.Dispose();
         }
 
-        return parserRegistrations.Select(p => new TypeCount(p.Key, counts[p.Key])).ToArray();
+        return parserRegistrations.Select(p => new TypeCount(p.Key, counts[p.Key], sinks[p.Key].FileCount)).ToArray();
     }
 }

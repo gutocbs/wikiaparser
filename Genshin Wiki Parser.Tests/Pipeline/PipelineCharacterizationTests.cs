@@ -100,6 +100,20 @@ public class PipelineCharacterizationTests
     }
 
     [Test]
+    public void Should_RemoveOldParts_When_OutputFolderHasPreviousRun()
+    {
+        Directory.CreateDirectory(_outDir);
+        File.WriteAllText(Path.Combine(_outDir, "npcs_02.txt"), "[]");
+        File.WriteAllText(Path.Combine(_outDir, "notes.txt"), "mine");
+
+        ExportReport report = RunPipeline(TestPaths.Fixture("mini-dump.xml"), _outDir);
+
+        Assert.That(report.OldFilesRemoved, Is.EqualTo(new[] { "npcs_02.txt" }));
+        Assert.That(File.Exists(Path.Combine(_outDir, "npcs_02.txt")), Is.False);
+        Assert.That(File.Exists(Path.Combine(_outDir, "notes.txt")), Is.True);
+    }
+
+    [Test]
     public void Should_ProduceIdenticalOutput_When_RunTwice()
     {
         string secondOut = _outDir + "-2";

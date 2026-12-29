@@ -51,6 +51,21 @@ public class ExportSummaryTests
     }
 
     [Test]
+    public void Should_ListOldFiles_When_TheyWereRemovedOrCouldNotBe()
+    {
+        ExportReport report = new ExportReport(1, 1, 0, [new TypeCount("npcs", 1)], [])
+        {
+            OldFilesRemoved = ["npcs_02.txt", "npcs_03.txt"],
+            OldFilesNotRemoved = ["npcs_04.txt"],
+        };
+
+        (string output, string error) = Print(report);
+
+        Assert.That(output, Does.EndWith("old files removed: npcs_02.txt, npcs_03.txt\n"));
+        Assert.That(error, Is.EqualTo("WARNING: old files could not be removed: npcs_04.txt. They belong to a previous run.\n"));
+    }
+
+    [Test]
     public void Should_NotWarnAboutParts_When_ThereAreNoCharacters()
     {
         (_, string error) = Print(new ExportReport(1, 1, 0, [new TypeCount("npcs", 1)], [new CharacterPartCount("Lore", 0, 0)]));

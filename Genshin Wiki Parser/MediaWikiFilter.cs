@@ -126,6 +126,10 @@ public static class MediaWikiFilter
             pagePredicate: static page => page.About is not null,
             fileExtension: exportSettings.DefaultFileExtension
         );
+        // Só depois de exportar tudo com sucesso: um erro antes deste ponto não apaga nada
+        StaleFiles[] staleFiles = types
+            .Select(t => StaleFileCleaner.Remove(outputPath, t.Key, exportSettings.DefaultFileExtension, t.Files))
+            .ToArray();
         RunMetrics.EndPhase("export");
 
         return new ExportReport(
@@ -133,7 +137,11 @@ public static class MediaWikiFilter
             PagesExported: types.Sum(t => t.Count),
             Characters: playableCharacterService.CharacterCount,
             Types: types,
-            Parts: playableCharacterService.CountParts());
+            Parts: playableCharacterService.CountParts())
+        {
+            OldFilesRemoved = staleFiles.SelectMany(s => s.Removed).ToArray(),
+            OldFilesNotRemoved = staleFiles.SelectMany(s => s.Failed).ToArray(),
+        };
     }
 
 }

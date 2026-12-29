@@ -33,6 +33,9 @@ public sealed class SharedArraySink<T> : IDisposable
     private long _currentBytes; // bytes efetivamente escritos no arquivo atual
     private int _currentWords;  // palavras acumuladas no arquivo atual
 
+    /// <summary>Quantidade de arquivos gravados até agora.</summary>
+    public int FileCount => _fileIndex;
+
     public SharedArraySink(
         string outRoot,
         string filePrefix,
