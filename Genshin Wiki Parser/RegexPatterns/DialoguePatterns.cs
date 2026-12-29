@@ -13,7 +13,7 @@ internal static partial class DialoguePatterns
     [GeneratedRegex(@"\{\{\s*A\s*\|\s*([^}|]+)[^}]*\}\}", RegexOptions.IgnoreCase)]
     public static partial Regex AudioTemplate();
 
-    [GeneratedRegex(@"\{\{\s*DIcon(?:\|[^}]*)?\}\}\s*", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\{\{\s*DIcon[^}]*\}\}\s*", RegexOptions.IgnoreCase)]
     public static partial Regex DialogueIcon();
 
     [GeneratedRegex(@"^\{\{\s*DIcon", RegexOptions.IgnoreCase)]

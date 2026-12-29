@@ -507,6 +507,19 @@ public static partial class TextHelper
     }
 
     /// <summary>
+    /// Remove avisos como "(To be added.)" e instruções do modelo de página; devolve null se não sobrar texto.
+    /// </summary>
+    public static string? RemovePlaceholders(string? section)
+    {
+        if (string.IsNullOrWhiteSpace(section)) return null;
+
+        string text = PlaceholderPatterns.TrailingCommentClose().Replace(section, "");
+        text = PlaceholderPatterns.EditorInstruction().Replace(text, "");
+        text = PlaceholderPatterns.ToBeAdded().Replace(text, "").Trim();
+        return text.Trim('|', ' ').Length > 0 ? text : null;
+    }
+
+    /// <summary>
     /// Wikitext original de uma seção, com as subseções, até o próximo título de nível igual ou superior.
     /// </summary>
     public static string? ExtractRawSection(string fullText, string heading)
@@ -600,6 +613,31 @@ public static partial class TextHelper
         });
 
         return files.Count > 0 ? files : null;
+    }
+
+    // Contexto de cena: ;(When the player is nearby)
+    public static bool TryExtractDialogueContext(string line, out string context)
+    {
+        context = string.Empty;
+        string trimmed = line.Trim();
+        if (!trimmed.StartsWith(';')) return false;
+
+        string body = trimmed[1..].TrimStart();
+        if (body.Length <= 2 || body[0] != '(' || body[^1] != ')') return false;
+
+        context = body[1..^1];
+        return context.Length > 0;
+    }
+
+    // Conteúdo de uma linha de diálogo, sem a marcação de recuo da wiki (":", "::", ":;")
+    public static bool TryExtractDialogueBody(string line, out string body)
+    {
+        body = string.Empty;
+        string trimmed = line.Trim();
+        if (!trimmed.StartsWith(':')) return false;
+
+        body = trimmed.TrimStart(':', ';', ' ', '\t');
+        return true;
     }
 
     public static bool StartsWithDialogueIcon(string text) => DialoguePatterns.DialogueIconStart().IsMatch(text);

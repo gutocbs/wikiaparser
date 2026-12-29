@@ -45,8 +45,8 @@ public static partial class NpcParser
             Deceased    = TextHelper.CleanInline(TextHelper.Get(fields, CharacterFieldNames.Deceased)),
             Family = ExtractFamily(fields),
             ShortDescription = TextHelper.ExtractDescriptionTemplate(wikitext),
-            Profile     = TextHelper.ExtractSection(wikitext, "Profile"),
-            Appearance  = TextHelper.ExtractSection(wikitext, "Appearance"),
+            Profile     = TextHelper.RemovePlaceholders(TextHelper.ExtractSection(wikitext, "Profile")),
+            Appearance  = TextHelper.RemovePlaceholders(TextHelper.ExtractSection(wikitext, "Appearance")),
         };
 
         // 3) Descrição da Quest (template)
@@ -106,7 +106,7 @@ public static partial class NpcParser
                 if (string.IsNullOrWhiteSpace(line) || line.StartsWith("----", StringComparison.Ordinal)) continue;
 
                 // Contexto ;( ... )
-                if (TryExtractContext(line, out string context))
+                if (TextHelper.TryExtractDialogueContext(line, out string context))
                 {
                     // fecha seção anterior
                     if (!string.IsNullOrWhiteSpace(section.Context) || section.Lines.Count > 0)
@@ -119,7 +119,7 @@ public static partial class NpcParser
                 }
 
                 // Linhas iniciadas por ":" (uma ou mais) = diálogo/choice
-                if (!TryExtractDialogueRest(line, out string rest)) continue;
+                if (!TextHelper.TryExtractDialogueBody(line, out string rest)) continue;
 
                 // captura audios {{A|...}}
                 TextHelper.ExtractAudioFiles(rest, out string? withoutAudio);
@@ -129,12 +129,12 @@ public static partial class NpcParser
                 bool isChoice = TextHelper.StartsWithDialogueIcon(noAudio);
                 if (isChoice)
                 {
-                    string txt = TextHelper.CleanText(noAudio);
+                    string txt = TextHelper.CleanText(TextHelper.RemoveDialogueIcons(noAudio));
                     if (!string.IsNullOrWhiteSpace(txt))
                         section.Lines.Add(new DialogueLine
                         {
                             Speaker = "[Choice]",
-                            Text = txt.Replace("DIcon ","").Replace("\\\"", "")
+                            Text = txt.Replace("\\\"", "")
                         });
                     continue;
                 }
@@ -169,31 +169,5 @@ public static partial class NpcParser
         }
 
         return result;
-    }
-
-    private static bool TryExtractContext(string line, out string context)
-    {
-        context = string.Empty;
-        string trimmed = line.Trim();
-        if (!trimmed.StartsWith(";", StringComparison.Ordinal)) return false;
-
-        string body = trimmed[1..].TrimStart();
-        if (body.Length <= 2 || body[0] != '(' || body[^1] != ')') return false;
-
-        context = body[1..^1];
-        return context.Length > 0;
-    }
-
-    private static bool TryExtractDialogueRest(string line, out string rest)
-    {
-        rest = string.Empty;
-        ReadOnlySpan<char> span = line.AsSpan().TrimStart();
-        if (span.IsEmpty || span[0] != ':') return false;
-
-        int i = 1;
-        while (i < span.Length && span[i] == ':') i++;
-
-        rest = span[i..].Trim().ToString();
-        return true;
     }
 }

@@ -33,8 +33,8 @@ public static partial class LoreParser
         dto.OfficialIntroduction = ExtractOfficialIntroduction(wikitext);
 
         // 3) Seções comuns
-        dto.Personality = TextHelper.ExtractSection(wikitext, "Personality");
-        dto.Appearance  = TextHelper.ExtractSection(wikitext, "Appearance");
+        dto.Personality = TextHelper.RemovePlaceholders(TextHelper.ExtractSection(wikitext, "Personality"));
+        dto.Appearance  = TextHelper.RemovePlaceholders(TextHelper.ExtractSection(wikitext, "Appearance"));
 
         // 4) Character Stories (template com N campos numerados)
         dto.CharacterStories = ExtractCharacterStories(wikitext);

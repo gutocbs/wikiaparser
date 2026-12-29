@@ -84,7 +84,7 @@ public static partial class QuestParser
                 if (string.IsNullOrWhiteSpace(line) || line.StartsWith("----", StringComparison.Ordinal)) continue;
 
                 // Contexto de cena: ;( ... )
-                if (TryExtractContext(line, out string context))
+                if (TextHelper.TryExtractDialogueContext(line, out string context))
                 {
                     // inicia nova seção quando encontrar próximo contexto
                     if (!string.IsNullOrWhiteSpace(section.Context) || section.Lines.Count > 0)
@@ -96,37 +96,39 @@ public static partial class QuestParser
                     continue;
                 }
 
-                // Linhas de diálogo/choices começam com ":"
-                if (TryGetDialogueBody(line, out string dialogueBody))
-                {
-                    // Choice: :{{DIcon}} Text
-                    if (TextHelper.StartsWithDialogueIcon(dialogueBody))
-                    {
-                        string textClean = TextHelper.CleanText(line);
-                        if (!string.IsNullOrWhiteSpace(textClean))
-                            section.Lines.Add(new DialogueLine { Speaker = "[Choice]", Text = textClean.Replace("DIcon","").Replace(":;","") });
-                        continue;
-                    }
-                    
-                    // Remove templates de áudio para facilitar parse do speaker/texto
-                    string noAudio = TextHelper.RemoveAudioTemplates(line);
+                // Linhas de diálogo/choices começam com um ou mais ":"
+                if (!TextHelper.TryExtractDialogueBody(line, out string dialogueBody)) continue;
 
-                    // Formato típico: : '''Speaker:''' Text
-                    Match mTalk = DialogueSpeakerRegex().Match(noAudio);
-                    if (mTalk.Success)
-                    {
-                        string sp = TextHelper.CleanText(mTalk.Groups["sp"].Value);
-                        string tx = TextHelper.CleanText(mTalk.Groups["tx"].Value);
-                        if (!string.IsNullOrWhiteSpace(tx))
-                            section.Lines.Add(new DialogueLine { Speaker = sp, Text = tx.Replace(":;","") });
-                    }
-                    else
-                    {
-                        // fallback: limpa wiki e joga como narrativa sem speaker
-                        string txt = TextHelper.CleanText(noAudio);
-                        if (!string.IsNullOrWhiteSpace(txt))
-                            section.Lines.Add(new DialogueLine { Speaker = null, Text = txt.Replace(":;","") });
-                    }
+                // Remove templates de áudio para facilitar parse do speaker/texto
+                string noAudio = TextHelper.RemoveAudioTemplates(dialogueBody).Trim();
+
+                bool hasIcon = TextHelper.StartsWithDialogueIcon(noAudio);
+                noAudio = TextHelper.RemoveDialogueIcons(noAudio);
+
+                // Choice: :{{DIcon}} Text; se há '''Speaker:''' logo após o ícone, é fala de um personagem
+                Match mTalk = DialogueSpeakerRegex().Match(noAudio);
+                if (hasIcon && !(mTalk.Success && mTalk.Index == 0))
+                {
+                    string choice = TextHelper.CleanText(noAudio);
+                    if (!string.IsNullOrWhiteSpace(choice))
+                        section.Lines.Add(new DialogueLine { Speaker = "[Choice]", Text = choice });
+                    continue;
+                }
+
+                // Formato típico: : '''Speaker:''' Text
+                if (mTalk.Success)
+                {
+                    string sp = TextHelper.CleanText(mTalk.Groups["sp"].Value);
+                    string tx = TextHelper.CleanText(mTalk.Groups["tx"].Value);
+                    if (!string.IsNullOrWhiteSpace(tx))
+                        section.Lines.Add(new DialogueLine { Speaker = sp, Text = tx });
+                }
+                else
+                {
+                    // fallback: limpa wiki e joga como narrativa sem speaker
+                    string txt = TextHelper.CleanText(noAudio);
+                    if (!string.IsNullOrWhiteSpace(txt))
+                        section.Lines.Add(new DialogueLine { Speaker = null, Text = txt });
                 }
             }
 
@@ -135,28 +137,5 @@ public static partial class QuestParser
         }
 
         return result;
-    }
-
-    private static bool TryExtractContext(string line, out string context)
-    {
-        context = string.Empty;
-        string trimmed = line.Trim();
-        if (!trimmed.StartsWith(";", StringComparison.Ordinal)) return false;
-
-        string body = trimmed[1..].TrimStart();
-        if (body.Length <= 2 || body[0] != '(' || body[^1] != ')') return false;
-
-        context = body[1..^1];
-        return context.Length > 0;
-    }
-
-    private static bool TryGetDialogueBody(string line, out string body)
-    {
-        body = string.Empty;
-        ReadOnlySpan<char> span = line.AsSpan().TrimStart();
-        if (span.IsEmpty || span[0] != ':') return false;
-
-        body = span[1..].TrimStart().ToString();
-        return true;
     }
 }

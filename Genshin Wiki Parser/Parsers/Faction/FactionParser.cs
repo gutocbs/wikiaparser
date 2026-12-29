@@ -143,8 +143,7 @@ public static partial class FactionParser
     {
         Match m = GetSectionRegex(sectionName).Match(text);
         if (!m.Success) return null;
-        string body = TextHelper.CleanText(m.Groups[1].Value);
-        return string.IsNullOrWhiteSpace(body) ? null : body;
+        return TextHelper.RemovePlaceholders(TextHelper.CleanText(m.Groups[1].Value));
     }
 
     // ---------- Members (wikitable) ----------
