@@ -33,6 +33,17 @@ public class CompanionParserTests
         Assert.That(scenario.Entries![0].AudioFiles, Is.EqualTo(new[] { "hi.ogg" }));
     }
 
+    [TestCase(";(Unlocks at Friendship Level 4)")]
+    [TestCase("----")]
+    public void Should_EndChoiceGroup_When_AnotherConversationStarts(string separator)
+    {
+        string text = "==Dialogue==\n{{Dialogue Start}}\n:{{DIcon}} Bye.\n" + separator + "\n:'''Amber:''' Hey.\n:{{DIcon}} Chat?\n{{Dialogue End}}";
+
+        CompanionDialogueScenarioDto scenario = CompanionParser.TryParse(text, "Amber/Companion")!.Dialogues!.Single();
+
+        Assert.That(scenario.Entries!.Select(e => e.ChoiceGroup), Is.EqualTo(new[] { "1", null, "2" }));
+    }
+
     [Test]
     public void Should_ReadEveryScenario_When_SpecialDialogueHasSubsections()
     {
