@@ -9,15 +9,19 @@ public static partial class LoreParser
     [GeneratedRegex(@"^(?:title|text|friendship|mention)(\d+)$", RegexOptions.IgnoreCase)]
     private static partial Regex CharacterStoryFieldRegex();
 
+    // A wiki trocou /Lore por /Profile; os dois formatos têm as mesmas seções
+    private static readonly string[] LoreSuffixes = [WikiPageMarkers.LoreSuffix, WikiPageMarkers.ProfileSuffix];
+
     public static LoreDto? TryParse(string? wikitext, string? pageTitle)
     {
         if (string.IsNullOrWhiteSpace(wikitext)) return null;
         if (string.IsNullOrWhiteSpace(pageTitle)) return null;
-        if (!pageTitle.EndsWith(WikiPageMarkers.LoreSuffix, StringComparison.OrdinalIgnoreCase)) return null;
+        string? suffix = LoreSuffixes.FirstOrDefault(s => pageTitle.EndsWith(s, StringComparison.OrdinalIgnoreCase));
+        if (suffix is null) return null;
 
         LoreDto dto = new LoreDto
         {
-            Character = pageTitle[..pageTitle.IndexOf(WikiPageMarkers.LoreSuffix, StringComparison.OrdinalIgnoreCase)]
+            Character = pageTitle[..^suffix.Length]
         };
 
         // 1) Quotes (todas) + primeira como SummaryQuote

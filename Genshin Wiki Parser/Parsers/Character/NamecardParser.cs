@@ -23,10 +23,9 @@ public static partial class NamecardParser
 
         Dictionary<string, string> fields = TextHelper.ParseTemplateFields(box, WikiTemplates.ItemInfobox);
 
-        // checa se é Namecard
-        string? type  = TextHelper.Get(fields, CommonFieldNames.Type);
+        // só interessam os namecards de personagem; os demais (conquistas, eventos) são apenas itens
         string? group = TextHelper.Get(fields, CommonFieldNames.Group);
-        if (!TextHelper.ContainsIgnoreCase(type, WikiPageMarkers.NamecardText) && !TextHelper.ContainsIgnoreCase(group, WikiPageMarkers.NamecardText))
+        if (!TextHelper.ContainsIgnoreCase(group, WikiPageMarkers.CharacterNamecardGroup))
             return null;
 
         // título e personagem

@@ -4,118 +4,106 @@ using Genshin.Wiki.Parser.Parsers.Character;
 
 namespace Genshin.Wiki.Parser.Services;
 
+/// <summary>
+/// Cria os personagens jogáveis e associa a eles as partes que ficam em outras páginas.
+/// As partes são guardadas à parte, então o resultado não depende da ordem de leitura.
+/// </summary>
 public class PlayableCharacterService
 {
-    private readonly Dictionary<string, PlayableCharacterDto> _charsByKey = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, PlayableCharacterDto> _charactersByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, LoreDto> _loreByKey = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, VoiceOversDto> _voByKey = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, VoiceOversDto> _voiceOversByKey = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, CompanionDto> _companionByKey = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, NamecardDto> _namecardByKey = new(StringComparer.OrdinalIgnoreCase);
+    // Chave: título completo da página, ex.: "Childe: Foul Legacy"
+    private readonly Dictionary<string, NamecardDto> _namecardsByTitle = new(StringComparer.OrdinalIgnoreCase);
 
-    private static bool ContainsCharacterTabs(string wikitext)
-        => wikitext.IndexOf("Character Tabs", StringComparison.OrdinalIgnoreCase) >= 0;
-    
+    /// <summary>Retorna true quando a página não deve seguir para os outros services.</summary>
     public bool Set(Page page, string wikiText, string key)
     {
-        if (!ContainsCharacterTabs(wikiText))
+        // Redirecionamentos não têm conteúdo próprio e apagariam uma parte já lida
+        if (wikiText.AsSpan().TrimStart().StartsWith(WikiPageMarkers.Redirect, StringComparison.OrdinalIgnoreCase))
             return false;
-        
-        PlayableCharacterDto? characterDto = CharacterParser.TryParse(wikiText);
-        if (characterDto != null)
-        {
-            page.About = characterDto;
 
-            // liga um Lore pendente (se já tivermos visto /Lore antes)
-            if (_loreByKey.TryGetValue(key, out LoreDto? loreWaiting))
-            {
-                characterDto.Lore = loreWaiting;
-                _loreByKey.Remove(key);
-            }
-            
-            if (_voByKey.TryGetValue(key, out VoiceOversDto? voiceOverWaiting))
-            {
-                characterDto.VoiceOvers = voiceOverWaiting;
-                _loreByKey.Remove(key);
-            }
-            
-            if (_companionByKey.TryGetValue(key, out CompanionDto? companionWaiting))
-            {
-                characterDto.Companion = companionWaiting;
-                _companionByKey.Remove(key);
-            }
-            
-            if (_namecardByKey.TryGetValue(key, out NamecardDto? namecardWaiting))
-            {
-                characterDto.Namecard = namecardWaiting;
-                _namecardByKey.Remove(key);
-            }
+        // Namecards não têm abas de personagem e também são exportados como item
+        if (TrySetNamecard(page, wikiText)) return false;
 
-            // indexa/atualiza o character
-            _charsByKey[key] = characterDto;
+        if (!ContainsCharacterTabs(wikiText)) return false;
 
-            return true;
-        }
-        
-        if(page.title.Contains(WikiPageMarkers.LoreSuffix, StringComparison.OrdinalIgnoreCase))
-        {
-            // 2) Tenta parsear Lore (só faz sentido em páginas X/Lore)
-            LoreDto? lore = LoreParser.TryParse(wikiText, page.title);
-            if (lore != null)
-            {
-                if (_charsByKey.TryGetValue(key, out PlayableCharacterDto? parentChar))
-                    parentChar.Lore = lore; // já temos o personagem
-                else
-                    _loreByKey[key] = lore; // guardamos até achar o personagem base
+        return page.title.Contains('/') ? SetSubpage(page, wikiText, key) : SetCharacter(page, wikiText, key);
+    }
 
-                return true;
-            }
-        }
-        
-        if(page.title.Contains(WikiPageMarkers.VoiceOversSuffix, StringComparison.OrdinalIgnoreCase))
-        {
-            // 2) Tenta parsear
-            
-            VoiceOversDto? vo = VoiceOverParser.TryParse(wikiText, page.title);
-            if (vo != null)
-            {
-                if (_charsByKey.TryGetValue(key, out PlayableCharacterDto? parentChar))
-                    parentChar.VoiceOvers = vo; // já temos o personagem
-                else
-                    _voByKey[key] = vo; // guardamos até achar o personagem base
+    private static bool ContainsCharacterTabs(string wikiText)
+        => wikiText.Contains("Character Tabs", StringComparison.OrdinalIgnoreCase)
+           || wikiText.Contains("CharacterTabs", StringComparison.OrdinalIgnoreCase);
 
-                return true;
-            }
-        }
-        
-        if(page.title.Contains(WikiPageMarkers.CompanionSuffix, StringComparison.OrdinalIgnoreCase))
-        {
-            CompanionDto? companion = CompanionParser.TryParse(wikiText, page.title);
-            if (companion != null)
-            {
-                if (_charsByKey.TryGetValue(key, out PlayableCharacterDto? parentChar))
-                    parentChar.Companion = companion; // já temos o personagem
-                else
-                    _companionByKey[key] = companion; // guardamos até achar o personagem base
+    private bool TrySetNamecard(Page page, string wikiText)
+    {
+        if (!page.title.Contains(':') || !wikiText.Contains(WikiPageMarkers.NamecardAcquisitionText, StringComparison.OrdinalIgnoreCase))
+            return false;
 
-                return true;
-            }
-        }
+        NamecardDto? namecard = NamecardParser.TryParse(wikiText, page.title);
+        if (namecard is null) return false;
 
-        //Namecard, tenta parsear
-        if(page.title.Contains(":", StringComparison.OrdinalIgnoreCase) && wikiText.Contains(WikiPageMarkers.NamecardAcquisitionText, StringComparison.OrdinalIgnoreCase))
-        {
-            NamecardDto? namecard = NamecardParser.TryParse(wikiText, page.title);
-            if (namecard != null)
-            {
-                if (_charsByKey.TryGetValue(page.title.Split(":").FirstOrDefault() ?? key, out PlayableCharacterDto? parentChar))
-                    parentChar.Namecard = namecard; // já temos o personagem
-                else
-                    _namecardByKey[key] = namecard; // guardamos até achar o personagem base
+        _namecardsByTitle[page.title.Trim()] = namecard;
+        // O dono pode ser qualquer personagem, porque o título às vezes usa um apelido
+        foreach (string characterKey in _charactersByKey.Keys) AttachParts(characterKey);
+        return true;
+    }
 
-                return true;
-            }
-        }
+    private bool SetCharacter(Page page, string wikiText, string key)
+    {
+        PlayableCharacterDto? character = CharacterParser.TryParse(wikiText);
+        if (character is null) return false;
+
+        page.About = character;
+        _charactersByKey[key] = character;
+        AttachParts(key);
+        return true;
+    }
+
+    private bool SetSubpage(Page page, string wikiText, string key)
+    {
+        if (HasSuffix(page, WikiPageMarkers.LoreSuffix) || HasSuffix(page, WikiPageMarkers.ProfileSuffix))
+            return SetPart(_loreByKey, key, LoreParser.TryParse(wikiText, page.title));
+
+        if (HasSuffix(page, WikiPageMarkers.VoiceOversSuffix))
+            return SetPart(_voiceOversByKey, key, VoiceOverParser.TryParse(wikiText, page.title));
+
+        if (HasSuffix(page, WikiPageMarkers.CompanionSuffix))
+            return SetPart(_companionByKey, key, CompanionParser.TryParse(wikiText, page.title));
 
         return false;
+    }
+
+    private static bool HasSuffix(Page page, string suffix)
+        => page.title.EndsWith(suffix, StringComparison.OrdinalIgnoreCase);
+
+    private bool SetPart<TPart>(Dictionary<string, TPart> partsByKey, string key, TPart? part) where TPart : class
+    {
+        if (part is null) return false;
+
+        partsByKey[key] = part;
+        AttachParts(key);
+        return true;
+    }
+
+    // Único ponto de associação: chamado sempre que chega um personagem ou uma parte
+    private void AttachParts(string key)
+    {
+        if (!_charactersByKey.TryGetValue(key, out PlayableCharacterDto? character)) return;
+
+        character.Lore = _loreByKey.GetValueOrDefault(key);
+        character.VoiceOvers = _voiceOversByKey.GetValueOrDefault(key);
+        character.Companion = _companionByKey.GetValueOrDefault(key);
+        character.Namecard = FindNamecard(key, character);
+    }
+
+    private NamecardDto? FindNamecard(string key, PlayableCharacterDto character)
+    {
+        string? title = character.CharacterInformation?.Namecard;
+        if (!string.IsNullOrWhiteSpace(title)) return _namecardsByTitle.GetValueOrDefault(title);
+
+        // Sem o campo no infobox, resta o nome antes dos dois-pontos
+        return _namecardsByTitle.Values.FirstOrDefault(n => string.Equals(n.Character, key, StringComparison.OrdinalIgnoreCase));
     }
 }

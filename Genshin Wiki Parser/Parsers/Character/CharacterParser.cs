@@ -23,6 +23,10 @@ public static class CharacterParser
         // Parse dos campos do infobox
         Dictionary<string, string> fields = TextHelper.ParseTemplateFields(infobox);
 
+        // NPCs também podem ter abas de personagem, mas seguem para o NpcParser
+        if (TextHelper.ContainsIgnoreCase(TextHelper.Get(fields, CommonFieldNames.Type), WikiPageMarkers.NpcText))
+            return null;
+
         // Montagem do DTO
         PlayableCharacterDto dto = new PlayableCharacterDto
         {

@@ -1,4 +1,3 @@
-using Genshin.Wiki.Parser.Helpers;
 using Genshin.Wiki.Parser.Models.Character;
 using Genshin.Wiki.Parser.Models.Location;
 using Genshin.Wiki.Parser.Models.XML;
@@ -13,6 +12,7 @@ using Genshin.Wiki.Parser.Parsers.Location;
 using Genshin.Wiki.Parser.Parsers.Quest;
 using Genshin.Wiki.Parser.Parsers.Weapon;
 using Genshin.Wiki.Parser.Services;
+using Genshin.Wiki.Parser.Tests.Support;
 
 namespace Genshin.Wiki.Parser.Tests.Parsers;
 
@@ -31,14 +31,13 @@ public class ParserBehaviorTests
         _service = new PlayableCharacterService();
     }
 
-    private static Page CreatePage(string title, string text)
-        => new() { title = title, revision = new Revision { text = new Text { content = text } } };
+    private static Page CreatePage(string title, string text) => TestPages.Create(title, text);
 
-    private bool Set(Page page) => _service.Set(page, page.revision.text.content, TextHelper.GetBaseKey(page.title));
+    private bool Set(Page page) => TestPages.Set(_service, page);
 
     private const string AmberPage = "{{Character Tabs}}\n{{Character Infobox\n|name = Amber\n|type = Playable\n}}\n'''Amber''' was an Outrider.";
     private const string LorePage = "{{Character Tabs}}\n==Personality==\nCheerful.";
-    private const string NamecardPage = "{{Character Tabs}}\n{{Item Infobox\n|id = 1\n|type = Namecard\n|description = Card.\n}}\nIt is a [[Namecard]] obtained by friendship.";
+    private const string NamecardPage = "{{Item Infobox\n|id = 1\n|type = Namecard\n|group = Character Namecards\n|description = Card.\n}}\nIt is a [[Namecard]] obtained by friendship.";
 
     [Test]
     public void Should_AttachLore_When_LorePageComesBeforeCharacter()
@@ -77,15 +76,14 @@ public class ParserBehaviorTests
     }
 
     [Test]
-    public void Quirk_Should_NotAttachNamecard_When_NamecardComesBeforeCharacter()
+    public void Should_AttachNamecard_When_NamecardComesBeforeCharacter()
     {
-        // Bug conhecido: o namecard pendente é guardado com a chave "Outrider" em vez de "Amber".
         Set(CreatePage("Amber: Outrider", NamecardPage));
         Page amber = CreatePage("Amber", AmberPage);
 
         Set(amber);
 
-        Assert.That(((PlayableCharacterDto)amber.About!).Namecard, Is.Null);
+        Assert.That(((PlayableCharacterDto)amber.About!).Namecard?.Title, Is.EqualTo("Outrider"));
     }
 
     [Test]
