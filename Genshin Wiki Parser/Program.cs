@@ -30,7 +30,17 @@ class Program
                 readerBatchSize = int.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        string path = ResolveFromBaseDirectory(inputFile);
+        string path;
+        try
+        {
+            path = InputFileLocator.Locate(ResolveFromBaseDirectory(inputFile));
+        }
+        catch (InputFileException error)
+        {
+            Console.Error.WriteLine("ERROR: " + error.Message);
+            Environment.ExitCode = 1;
+            return;
+        }
 
         Console.WriteLine("Reading file " + path);
 
