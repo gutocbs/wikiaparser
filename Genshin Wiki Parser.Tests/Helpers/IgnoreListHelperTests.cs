@@ -12,7 +12,7 @@ public class IgnoreListHelperTests
     [SetUp]
     public void SetUp()
     {
-        _titles = new HashSet<string>(["Template:", "Gallery"], StringComparer.OrdinalIgnoreCase);
+        _titles = new HashSet<string>(["Template:", "File:", "/Gallery", "Card)"], StringComparer.OrdinalIgnoreCase);
         _keywords = ["User:", "/@comment-"];
     }
 
@@ -21,9 +21,13 @@ public class IgnoreListHelperTests
     [TestCase("Kaeya/Gallery", true)]
     [TestCase("User:Someone", true)]
     [TestCase("Talk/@comment-123", true)]
+    [TestCase("Ganyu (Character Card)", true)]
+    [TestCase("File:Case.png", true)]
+    [TestCase("Bantan Sango Case File: Recognition", false)]
+    [TestCase("Deep Gallery's Lost Crown", false)]
     [TestCase("Kaeya", false)]
     [TestCase("", false)]
-    public void Should_MatchBySubstring_When_CheckingTitle(string title, bool expected)
+    public void Should_MatchNamespaceAtStartAndOthersAnywhere_When_CheckingTitle(string title, bool expected)
     {
         bool result = IgnoreListHelper.ShouldIgnore(title, _titles, _keywords);
 
@@ -53,6 +57,20 @@ public class IgnoreListHelperTests
             Assert.That(titles.Contains("template:"), Is.True, "comparação de títulos é case-insensitive");
             Assert.That(keywords, Does.Contain("User:"));
         });
+    }
+
+    [TestCase("Bantan Sango Case File: Recognition", false)]
+    [TestCase("Deep Gallery's Lost Crown", false)]
+    [TestCase("Segment-Domain Control Module: Zero Particle", false)]
+    [TestCase("Kaeya/Gallery", true)]
+    [TestCase("User blog:Someone/Post", true)]
+    [TestCase("Genius Invokation TCG", true)]
+    public void Should_KeepLegitimatePages_When_UsingProjectIgnoreList(string title, bool expected)
+    {
+        string path = Path.Combine(TestPaths.ProjectDirectory, "..", "Genshin Wiki Parser", "IgnoreList.json");
+        (HashSet<string> titles, List<string> keywords) = IgnoreListHelper.Load(path);
+
+        Assert.That(IgnoreListHelper.ShouldIgnore(title, titles, keywords), Is.EqualTo(expected));
     }
 
     [Test]

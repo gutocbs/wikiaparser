@@ -33,8 +33,7 @@ public static class IgnoreListHelper
         if (string.IsNullOrEmpty(title))
             return false;
 
-        //Contém palavra-chave
-        if (ignoreTitles.Any(k => title.Contains(k, StringComparison.OrdinalIgnoreCase)))
+        if (ignoreTitles.Any(k => MatchesTitle(title, k)))
             return true;
 
         // Contém palavra-chave
@@ -44,6 +43,12 @@ public static class IgnoreListHelper
         return false;
     }
     
+    // "File:" e outros namespaces só valem no início do título; "Case File: ..." é uma página comum
+    private static bool MatchesTitle(string title, string ignored)
+        => ignored.EndsWith(':')
+            ? title.StartsWith(ignored, StringComparison.OrdinalIgnoreCase)
+            : title.Contains(ignored, StringComparison.OrdinalIgnoreCase);
+
     public static bool ShouldIgnore(string title, List<string> ignoreKeywords)
     {
         if (string.IsNullOrEmpty(title))
